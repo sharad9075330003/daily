@@ -1,0 +1,1566 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Gajanan Sales - Daily Cashbook</title>
+  <style>
+    :root {
+      --primary: #0f172a;
+      --accent: #2563eb;
+      --green: #059669;
+      --red: #dc2626;
+      --amber: #d97706;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text-muted: #64748b;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    html, body { margin: 0; padding: 0; width: 100%; min-height: 100vh; background: var(--bg); color: #0f172a; }
+    body { padding-bottom: 72px; }
+    .is-hidden { display: none !important; }
+
+    /* Sync Pill & Dots */
+    #bgSyncPill {
+      position: fixed; bottom: 64px; right: 14px; z-index: 95;
+      background: rgba(15, 23, 42, 0.92); color: #e2e8f0; font-size: 11px; font-weight: 700;
+      padding: 5px 11px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.18); pointer-events: none;
+    }
+    .mini-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: #38bdf8;
+      animation: pulseDot 0.9s infinite ease-in-out;
+    }
+    .approved-dot {
+      width: 10px; height: 10px; border-radius: 50%; background: #10b981;
+      display: inline-block; box-shadow: 0 0 0 3px rgba(16,185,129,0.22); flex-shrink: 0;
+    }
+    @keyframes pulseDot { 0%, 100% { transform: scale(0.8); opacity: 0.5; } 50% { transform: scale(1.2); opacity: 1; } }
+
+    /* Overlays */
+    #loadingOverlay, #trfModalOverlay {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.62); backdrop-filter: blur(3px);
+      z-index: 999999; display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    #approvalGateOverlay {
+      position: fixed; inset: 0; background: rgba(241, 245, 249, 0.98);
+      z-index: 80000; display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .approval-gate-card {
+      background: #fff; width: 100%; max-width: 400px; padding: 32px 24px; border-radius: 18px;
+      border: 1px solid var(--border); box-shadow: 0 20px 40px rgba(15,23,42,0.12); text-align: center;
+    }
+    .spinner-card {
+      background: #fff; padding: 24px 36px; border-radius: 16px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.35); display: flex; flex-direction: column; align-items: center; gap: 12px;
+    }
+    .trf-modal-card {
+      background: #fff; width: 100%; max-width: 420px; border-radius: 18px; padding: 20px;
+      box-shadow: 0 25px 50px rgba(0,0,0,0.4);
+    }
+    .spinner-ring { width: 40px; height: 40px; border: 4px solid #e2e8f0; border-top-color: var(--accent); border-radius: 50%; animation: spin 0.75s linear infinite; }
+    .spinner-text { font-size: 14px; font-weight: 700; color: var(--primary); }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Login */
+    #loginScreen {
+      position: fixed; inset: 0; background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      z-index: 90000; display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .login-box {
+      background: #fff; width: 100%; max-width: 390px; padding: 34px 28px; border-radius: 20px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Header */
+    #syncBadge { font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 20px; background: #10b981; color: #fff; }
+    header {
+      background: linear-gradient(90deg, #0f172a 0%, #1e3a8a 100%); color: #fff; padding: 10px 18px;
+      display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+    }
+    .branch-hero-row { display: flex; align-items: center; gap: 8px; }
+    .branch-hero-title { font-size: 18px; font-weight: 900; letter-spacing: 0.6px; color: #fff; text-transform: uppercase; line-height: 1.15; }
+    .header-avatar {
+      width: 38px; height: 38px; border-radius: 50%; object-fit: cover;
+      border: 2px solid #93c5fd; background: #1e3a8a; color: #fff;
+      display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 15px; flex-shrink: 0;
+    }
+    .profile-avatar-wrap { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+    .profile-avatar-lg {
+      width: 78px; height: 78px; border-radius: 50%; object-fit: cover;
+      border: 3px solid var(--accent); background: #eff6ff; color: var(--accent);
+      display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 28px; flex-shrink: 0;
+    }
+
+    /* Top Controls */
+    .top-controls {
+      background: #fff; padding: 8px 18px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+      justify-content: space-between; border-bottom: 1px solid var(--border);
+    }
+    .top-controls input {
+      margin: 0; padding: 6px 10px; font-size: 13px; font-weight: 700;
+      border: 1.5px solid #cbd5e1; border-radius: 8px; background: #f8fafc;
+    }
+    .date-nav-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .btn-quick { padding: 6px 11px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; color: #0f172a; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .btn-quick:hover { background: #e2e8f0; }
+
+    /* Main Container */
+    .container { padding: 14px 16px; max-width: 1440px; margin: auto; }
+
+    /* Branch Switcher Cards */
+    .branch-switch-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .branch-switch-row { grid-template-columns: 1fr; } }
+
+    .branch-pill-card {
+      background: #fff; border: 1.5px solid var(--border); border-radius: 12px; padding: 10px 14px;
+      cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      box-shadow: 0 2px 5px rgba(15,23,42,0.03); transition: all 0.15s ease; text-align: left;
+    }
+    .branch-pill-card:hover { border-color: #93c5fd; background: #f8fafc; }
+    .branch-pill-card.active {
+      background: linear-gradient(90deg, #eff6ff 0%, #dbeafe 100%);
+      border-color: var(--accent); box-shadow: 0 4px 10px rgba(37,99,235,0.14);
+    }
+    .branch-pill-title { font-size: 13.5px; font-weight: 900; color: var(--primary); text-transform: uppercase; letter-spacing: 0.3px; display: flex; align-items: center; gap: 6px; }
+    .branch-pill-card.active .branch-pill-title { color: #1e3a8a; }
+    .branch-pill-sub { font-size: 10.5px; font-weight: 700; color: var(--text-muted); }
+    .branch-pill-card.active .branch-pill-sub { color: #1d4ed8; }
+
+    /* Top KPI Summary Strip (Replaces duplicate Closing Summary box) */
+    .kpi-grid-main {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 9px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 1200px) { .kpi-grid-main { grid-template-columns: repeat(4, 1fr); } }
+    @media (max-width: 640px) { .kpi-grid-main { grid-template-columns: repeat(2, 1fr); } }
+
+    .kpi-row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; margin-bottom: 14px; }
+    @media (max-width: 900px) { .kpi-row-4 { grid-template-columns: repeat(2, 1fr); } }
+
+    .kpi-card {
+      background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px;
+      box-shadow: 0 1px 4px rgba(15,23,42,0.04); display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .kpi-label { font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.35px; }
+    .kpi-value { font-size: 16.5px; font-weight: 900; margin-top: 4px; color: #0f172a; font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .kpi-card.slate { border-top: 3px solid #475569; }
+    .kpi-card.blue { border-top: 3px solid #2563eb; }
+    .kpi-card.red { border-top: 3px solid #dc2626; }
+    .kpi-card.green { border-top: 3px solid #059669; }
+    .kpi-card.amber { border-top: 3px solid #d97706; }
+    .kpi-card.indigo { border-top: 3px solid #4f46e5; background: #eef2ff; border-color: #c7d2fe; }
+    .kpi-card.diff-ok { border-top: 3px solid #059669; background: #ecfdf5; border-color: #a7f3d0; }
+    .kpi-card.diff-bad { border-top: 3px solid #dc2626; background: #fef2f2; border-color: #fecaca; }
+
+    /* 3-Column Entry Workspace: Jama | Kharch | Notes Count */
+    .entry-workspace-3 {
+      display: grid;
+      grid-template-columns: 1.08fr 1.08fr 0.92fr;
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 1120px) {
+      .entry-workspace-3 { grid-template-columns: 1fr 1fr; }
+      .notes-card-wrap { grid-column: span 2; }
+    }
+    @media (max-width: 720px) {
+      .entry-workspace-3 { grid-template-columns: 1fr; }
+      .notes-card-wrap { grid-column: span 1; }
+    }
+
+    /* Admin 2-column summary below */
+    .admin-summary-grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 14px; align-items: start; margin-top: 14px; }
+    @media (max-width: 960px) { .admin-summary-grid { grid-template-columns: 1fr; } }
+
+    .admin-grid-2 { display: grid; grid-template-columns: 1fr 1.35fr; gap: 14px; align-items: start; }
+    @media (max-width: 900px) { .admin-grid-2 { grid-template-columns: 1fr; } }
+
+    /* Cards */
+    .card {
+      background: var(--card); border-radius: 14px; padding: 14px; margin-bottom: 12px;
+      border: 1px solid var(--border); box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .card-title {
+      font-weight: 800; font-size: 14px; margin-bottom: 10px; color: var(--primary);
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 8px; border-bottom: 1px solid #f1f5f9; gap: 8px; flex-wrap: wrap;
+    }
+    .jama-header { background: #eff6ff; color: #1e40af; padding: 8px 11px; border-radius: 8px; font-weight: 800; font-size: 13.5px; margin-bottom: 10px; border-left: 4px solid #2563eb; display: flex; justify-content: space-between; align-items: center; }
+    .kharch-header { background: #fef2f2; color: #991b1b; padding: 8px 11px; border-radius: 8px; font-weight: 800; font-size: 13.5px; margin-bottom: 10px; border-left: 4px solid #dc2626; display: flex; justify-content: space-between; align-items: center; }
+    .notes-header { background: #ecfdf5; color: #065f46; padding: 8px 11px; border-radius: 8px; font-weight: 800; font-size: 13.5px; margin-bottom: 10px; border-left: 4px solid #059669; display: flex; justify-content: space-between; align-items: center; }
+
+    /* Form Controls */
+    input, select { width: 100%; padding: 8px 10px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 13px; margin-bottom: 8px; background: #fff; }
+    input:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,0.12); }
+    input:disabled, input[readonly] { background: #f1f5f9; color: #64748b; cursor: not-allowed; }
+    label { display: block; font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 4px; }
+
+    .btn { width: 100%; padding: 10px 12px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 13px; transition: opacity 0.15s; }
+    .btn:hover { opacity: 0.94; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-amber { background: var(--amber); color: #fff; }
+    .btn-saved { background: #16a34a; color: #fff; }
+    .btn-sm { padding: 6px 11px; font-size: 12px; width: auto; }
+
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 7px 6px; border-bottom: 1px solid #f1f5f9; text-align: left; }
+    th { color: #475569; font-weight: 700; font-size: 10.5px; text-transform: uppercase; background: #f8fafc; }
+    .num { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .time-tag { font-size: 10px; color: var(--text-muted); display: block; margin-top: 2px; }
+    .note-chip { display: inline-block; background: #eff6ff; color: #1e40af; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 5px; margin-top: 3px; }
+    .entry-scroll { max-height: 360px; overflow-y: auto; }
+
+    .tag-in { background: #dcfce7; color: #166534; font-weight: 800; font-size: 10.5px; padding: 2px 7px; border-radius: 6px; }
+    .tag-out { background: #fee2e2; color: #991b1b; font-weight: 800; font-size: 10.5px; padding: 2px 7px; border-radius: 6px; }
+    .tag-pending { background: #fef3c7; color: #92400e; font-weight: 800; font-size: 10.5px; padding: 2px 7px; border-radius: 6px; }
+
+    .status-badge-pill { padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.3px; }
+    .status-ok { background: #059669; color: #fff; }
+    .status-diff { background: #dc2626; color: #fff; }
+
+    .denom-input { margin: 0; padding: 6px 4px; text-align: center; font-weight: 800; font-size: 13.5px; max-width: 96px; margin-inline: auto; display: block; }
+    .alert-box { margin: 10px auto 0; max-width: 1440px; padding: 11px 14px; border-radius: 10px; font-size: 13px; background: #fef9c3; border: 1px solid #facc15; color: #854d0e; }
+    .alert-row { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 8px; flex-wrap: wrap; }
+
+    .past-edit-bar {
+      background: #fffbeb; border: 1.5px solid #fcd34d; color: #92400e;
+      padding: 9px 14px; border-radius: 10px; margin-bottom: 12px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    }
+    .past-edit-status-msg { font-size: 12.5px; font-weight: 700; color: #b45309; }
+
+    /* Bottom Nav */
+    nav.bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--border); display: flex; z-index: 100; }
+    nav.bottom-nav button { flex: 1; padding: 11px 4px; border: none; background: none; font-size: 12px; font-weight: 700; color: var(--text-muted); cursor: pointer; }
+    nav.bottom-nav button.active { color: var(--accent); border-top: 3px solid var(--accent); background: #eff6ff; }
+    .section { display: none; }
+    .section.active { display: block; }
+  </style>
+</head>
+<body>
+
+  <div id="loadingOverlay" class="is-hidden">
+    <div class="spinner-card">
+      <div class="spinner-ring"></div>
+      <div class="spinner-text" id="loadingText">Saving...</div>
+    </div>
+  </div>
+
+  <div id="bgSyncPill" class="is-hidden">
+    <span class="mini-dot"></span>
+    <span id="bgSyncText">Syncing...</span>
+  </div>
+
+  <!-- Center Approval Gate for Staff -->
+  <div id="approvalGateOverlay" class="is-hidden">
+    <div class="approval-gate-card">
+      <div style="display:inline-block; background:#eff6ff; color:#1e40af; font-weight:800; font-size:11px; padding:4px 12px; border-radius:20px; margin-bottom:10px;">ACCESS APPROVAL</div>
+      <h3 style="margin:0 0 8px; color:#0f172a; font-size:20px;" id="gateBranchTitle">Main Branch</h3>
+      <p style="margin:0 0 20px; color:#64748b; font-size:13.5px;" id="gateStatusMsg">Entry sathi Admin approval ghene garjeche ahe.</p>
+      <button type="button" id="gateReqBtn" class="btn btn-primary" style="padding:12px; font-size:14.5px;" onclick="requestBranchAccessApproval()">Send Approval Request</button>
+      <button type="button" class="btn" style="margin-top:10px; background:#f1f5f9; color:#334155;" onclick="logout()">Logout</button>
+    </div>
+  </div>
+
+  <!-- Transfer Modal -->
+  <div id="trfModalOverlay" class="is-hidden">
+    <div class="trf-modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0; font-size:17px; color:#0f172a;">Transfer Cash to Main Branch</h3>
+        <button type="button" class="btn btn-sm" style="background:#f1f5f9; color:#334155;" onclick="closeTrfModal()">✕</button>
+      </div>
+      <p style="font-size:12.5px; color:#64748b; margin:0 0 12px;">Main Branch la pathvaychya notaanchi sankhya taka:</p>
+      <table>
+        <thead><tr><th>Note</th><th style="text-align:center;">Available</th><th style="text-align:center;">Send Qty</th><th class="num">Amount</th></tr></thead>
+        <tbody id="trfModalRows"></tbody>
+        <tfoot>
+          <tr style="background:#f8fafc; font-weight:800; border-top:2px solid #cbd5e1;">
+            <td colspan="3">Total TRF TO MAIN BRANCH</td>
+            <td class="num" style="color:var(--green); font-size:15px;" id="trfModalTotal">₹ 0</td>
+          </tr>
+        </tfoot>
+      </table>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px;">
+        <button type="button" class="btn" style="background:#e2e8f0; color:#334155;" onclick="closeTrfModal()">Cancel</button>
+        <button type="button" class="btn btn-green" onclick="confirmSendCashToMain()">Send to Main Branch</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Login Screen -->
+  <div id="loginScreen">
+    <div class="login-box">
+      <div style="text-align:center; margin-bottom:22px;">
+        <div style="display:inline-block; background:#eff6ff; color:#1e40af; font-weight:800; font-size:11px; padding:4px 12px; border-radius:20px; margin-bottom:8px;">CASHBOOK PORTAL</div>
+        <h2 style="margin:0; color:#0f172a; font-size:25px;">Gajanan Sales</h2>
+        <p style="margin:5px 0 0; color:#64748b; font-size:13px;">Daily Cashbook & Main Branch Transfer</p>
+      </div>
+      <label>Branch Nivda (Select Branch)</label>
+      <select id="loginBranch">
+        <option value="Main Branch">Main Branch</option>
+        <option value="Post Road">Post Road</option>
+        <option value="Tembhurni">Tembhurni</option>
+      </select>
+      <label>Username</label>
+      <input type="text" id="loginUser" placeholder="e.g. sharad / staff1 / postroad1" />
+      <label>PIN</label>
+      <input type="password" id="loginPin" inputmode="numeric" placeholder="****" onkeydown="if(event.key==='Enter'){event.preventDefault();doLogin();}" />
+      <button type="button" id="loginSubmitBtn" class="btn btn-primary" style="margin-top:8px; padding:12px; font-size:15px;" onclick="doLogin()">Login</button>
+      <p id="loginMsg" style="color:var(--red); font-size:13px; text-align:center; margin-bottom:0; font-weight:600;"></p>
+    </div>
+  </div>
+
+  <!-- App Shell -->
+  <div id="appShell" class="is-hidden">
+    <header>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <img id="headerAvatarImg" class="header-avatar is-hidden" alt="DP" />
+        <div id="headerAvatarFallback" class="header-avatar">G</div>
+        <div>
+          <div class="branch-hero-row">
+            <div id="headerBranchTitle" class="branch-hero-title">MAIN BRANCH</div>
+            <span id="headerApprovedDot" class="approved-dot is-hidden" title="Approved"></span>
+          </div>
+          <div id="headerUser" style="font-size:11.5px; color:#cbd5e1; margin-top:2px;"></div>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span id="syncBadge">Live</span>
+        <button type="button" class="btn btn-sm" style="background:rgba(239,68,68,0.92); color:#fff;" onclick="logout()">Logout</button>
+      </div>
+    </header>
+
+    <div class="top-controls">
+      <input type="hidden" id="branchSelect" value="Main Branch" />
+      <div class="date-nav-group">
+        <button type="button" class="btn-quick" onclick="stepDate(-1)">‹</button>
+        <input type="date" id="dateSelect" onchange="loadBranchDay()" style="width:auto;" />
+        <button type="button" class="btn-quick" onclick="stepDate(1)">›</button>
+        <button type="button" class="btn-quick" onclick="setQuickDate('today')">Today</button>
+        <button type="button" class="btn-quick" onclick="setQuickDate('yesterday')">Yesterday</button>
+      </div>
+    </div>
+
+    <div id="notificationArea" style="padding: 0 16px;"></div>
+
+    <div class="container" id="mainWorkspace">
+      <div id="tab-daily" class="section active">
+        <datalist id="particularsList"></datalist>
+
+        <!-- Admin/Manager Branch Switcher Cards -->
+        <div class="branch-switch-row" id="branchSwitchCards">
+          <button type="button" class="branch-pill-card active" data-branch="Main Branch" onclick="selectBranchCard('Main Branch')">
+            <div>
+              <div class="branch-pill-title">Main Branch <span id="dot_Main_Branch" class="approved-dot is-hidden"></span></div>
+              <div class="branch-pill-sub">Cashbook & Summary</div>
+            </div>
+            <span style="font-size:12px; font-weight:800; color:#2563eb;">→</span>
+          </button>
+          <button type="button" class="branch-pill-card" data-branch="Post Road" onclick="selectBranchCard('Post Road')">
+            <div>
+              <div class="branch-pill-title">Post Road <span id="dot_Post_Road" class="approved-dot is-hidden"></span></div>
+              <div class="branch-pill-sub">Cashbook</div>
+            </div>
+            <span style="font-size:12px; font-weight:800; color:#2563eb;">→</span>
+          </button>
+          <button type="button" class="branch-pill-card" data-branch="Tembhurni" onclick="selectBranchCard('Tembhurni')">
+            <div>
+              <div class="branch-pill-title">Tembhurni <span id="dot_Tembhurni" class="approved-dot is-hidden"></span></div>
+              <div class="branch-pill-sub">Cashbook</div>
+            </div>
+            <span style="font-size:12px; font-weight:800; color:#2563eb;">→</span>
+          </button>
+        </div>
+
+        <div id="branchNormalWorkspace">
+          <div id="pastLockBanner" class="past-edit-bar is-hidden">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <button type="button" id="reqPastEditBtn" class="btn btn-amber btn-sm" onclick="onPastEditButtonClick()">Edit</button>
+              <span id="pastEditMsg" class="past-edit-status-msg"></span>
+            </div>
+          </div>
+
+          <!-- Unified Top Summary Strip (No duplicate Closing Summary box) -->
+          <div class="kpi-grid-main">
+            <div class="kpi-card slate">
+              <div class="kpi-label">Opening Balance</div>
+              <div class="kpi-value" id="kpiBranchOpening">₹ 0</div>
+            </div>
+            <div class="kpi-card blue">
+              <div class="kpi-label">Total Jama</div>
+              <div class="kpi-value" style="color:var(--accent);" id="kpiBranchJama">₹ 0</div>
+            </div>
+            <div class="kpi-card red">
+              <div class="kpi-label">Total Kharch</div>
+              <div class="kpi-value" style="color:var(--red);" id="kpiBranchKharch">₹ 0</div>
+            </div>
+            <div class="kpi-card amber">
+              <div class="kpi-label">TRF TO MAIN</div>
+              <div class="kpi-value" style="color:var(--amber);" id="kpiBranchTrf">₹ 0</div>
+            </div>
+            <div class="kpi-card indigo">
+              <div class="kpi-label">Closing Balance</div>
+              <div class="kpi-value" style="color:#3730a3;" id="kpiClosingBalance">₹ 0</div>
+            </div>
+            <div class="kpi-card green">
+              <div class="kpi-label">Notes Cash</div>
+              <div class="kpi-value" style="color:var(--green);" id="kpiBranchRemaining">₹ 0</div>
+            </div>
+            <div class="kpi-card diff-ok" id="kpiDiffCard">
+              <div class="kpi-label">Diff (Short/Excess)</div>
+              <div class="kpi-value">
+                <span id="diffAmountCell">₹ 0</span>
+                <span id="diffStatusCell" class="status-badge-pill status-ok">OK</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Admin Row 2 (Main Branch only) -->
+          <div id="mainBranchKpiStrip" class="kpi-row-4 is-hidden">
+            <div class="kpi-card slate"><div class="kpi-label">Total TRF TO MAIN</div><div class="kpi-value" id="mbKpiTotalTrf">₹ 0</div></div>
+            <div class="kpi-card green"><div class="kpi-label">Verified Cash</div><div class="kpi-value" id="mbKpiVerified">₹ 0</div></div>
+            <div class="kpi-card amber"><div class="kpi-label">Pending Cash</div><div class="kpi-value" id="mbKpiPending">₹ 0</div></div>
+            <div class="kpi-card blue"><div class="kpi-label">All Branches Closing</div><div class="kpi-value" id="mbKpiBranchesClosing">₹ 0</div></div>
+          </div>
+
+          <!-- 3-Column Side-by-Side Entry Workspace: Jama | Kharch | Notes Count -->
+          <div class="entry-workspace-3">
+            <!-- 1. Jama -->
+            <div class="card" style="margin-bottom:0;">
+              <div class="jama-header">
+                <span>Jama — <span id="branchTitleJama"></span></span>
+                <span id="jamaBadgeTotal" style="font-size:12px;">₹ 0</span>
+              </div>
+              <div id="jamaEntryForm">
+                <div style="display:grid; grid-template-columns:1.4fr 1fr auto; gap:6px; margin-bottom:8px;">
+                  <input type="text" id="jamaDetails" list="particularsList" placeholder="Receipt / Name" style="margin:0;" />
+                  <input type="number" id="jamaAmount" inputmode="decimal" placeholder="Amount" style="margin:0;" onkeydown="if(event.key==='Enter'){event.preventDefault();submitEntry('जमा');}" />
+                  <button type="button" id="jamaAddBtn" class="btn btn-primary btn-sm" onclick="submitEntry('जमा')">+</button>
+                </div>
+              </div>
+              <div class="entry-scroll">
+                <table>
+                  <thead><tr><th>Particulars</th><th class="num">Amount</th><th style="width:30px;"></th></tr></thead>
+                  <tbody id="jamaTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- 2. Kharch -->
+            <div class="card" style="margin-bottom:0;">
+              <div class="kharch-header">
+                <span>Kharch — <span id="branchTitleKharch"></span></span>
+                <span id="kharchBadgeTotal" style="font-size:12px;">₹ 0</span>
+              </div>
+              <div id="kharchEntryForm">
+                <div style="display:grid; grid-template-columns:1fr 1.4fr auto; gap:6px; margin-bottom:8px;">
+                  <input type="number" id="kharchAmount" inputmode="decimal" placeholder="Amount" style="margin:0;" />
+                  <input type="text" id="kharchDetails" list="particularsList" placeholder="Expense / Account" style="margin:0;" onkeydown="if(event.key==='Enter'){event.preventDefault();submitEntry('खर्च');}" />
+                  <button type="button" id="kharchAddBtn" class="btn btn-red btn-sm" onclick="submitEntry('खर्च')">+</button>
+                </div>
+              </div>
+              <div class="entry-scroll">
+                <table>
+                  <thead><tr><th class="num">Amount</th><th>Particulars</th><th style="width:30px;"></th></tr></thead>
+                  <tbody id="kharchTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- 3. Notes Count -->
+            <div class="card notes-card-wrap" style="margin-bottom:0;">
+              <div class="notes-header">
+                <span>Notes Count</span>
+                <span id="totDrawerCash" style="font-size:12.5px;">₹ 0</span>
+              </div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Note</th>
+                    <th style="text-align:center;">Qty</th>
+                    <th class="num">Amount</th>
+                  </tr>
+                </thead>
+                <tbody id="combinedDenomRows"></tbody>
+                <tfoot>
+                  <tr style="background:#f8fafc; font-weight:800; border-top:2px solid #cbd5e1;">
+                    <td colspan="2">Total Cash (Notes)</td>
+                    <td class="num" id="totDrawerCashFoot" style="color:var(--green); font-size:14px;">₹ 0</td>
+                  </tr>
+                </tfoot>
+              </table>
+              <div style="display:grid; grid-template-columns:1fr; gap:8px; margin-top:12px;">
+                <button type="button" id="saveClosingBtn" class="btn btn-primary" onclick="saveClosingData()">Save Closing</button>
+                <button type="button" id="openTrfModalBtn" class="btn btn-green is-hidden" onclick="openTrfModal()">TRF TO MAIN BRANCH</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Admin-only Branch Summary & Incoming Transfers below the 3-column workspace -->
+          <div id="mainBranchTablesSide" class="admin-summary-grid is-hidden">
+            <div class="card" style="margin-bottom:0;">
+              <div class="card-title">
+                <span>Branch Closing & Transfer Summary</span>
+                <span id="summaryReportDateLabel" style="font-size:11.5px; color:#475569;"></span>
+              </div>
+              <div style="overflow-x:auto;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Branch</th>
+                      <th class="num">Opening</th>
+                      <th class="num">Jama</th>
+                      <th class="num">Kharch</th>
+                      <th class="num">TRF</th>
+                      <th class="num">Closing</th>
+                    </tr>
+                  </thead>
+                  <tbody id="mbBranchSummaryBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card" style="margin-bottom:0;">
+              <div class="card-title"><span>Incoming Transfers to Main Branch</span></div>
+              <div style="overflow-x:auto;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Branch & Notes</th>
+                      <th>Sent By</th>
+                      <th class="num">Amount</th>
+                      <th>Status</th>
+                      <th style="text-align:right;">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="mbTransfersReportBody"></tbody>
+                </table>
+              </div>
+              <div style="margin-top:10px; padding-top:8px; border-top:1px solid #e2e8f0; display:flex; justify-content:space-between; font-size:13px; font-weight:700;">
+                <span>Transferred Notes Total:</span>
+                <span id="mbDenomGrandTotal" style="color:var(--green);">₹ 0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Profile Tab -->
+      <div id="tab-profile" class="section">
+        <div class="card">
+          <div class="card-title">My Profile</div>
+          <div class="profile-avatar-wrap">
+            <img id="profAvatarImg" class="profile-avatar-lg is-hidden" alt="Profile Photo" />
+            <div id="profAvatarFallback" class="profile-avatar-lg">U</div>
+            <div>
+              <label class="btn btn-primary btn-sm" style="display:inline-block; cursor:pointer; margin:0 0 6px;">
+                Upload Profile Photo
+                <input type="file" id="profilePhotoInput" accept="image/*" style="display:none;" onchange="handleProfilePhotoUpload(event)" />
+              </label>
+              <div style="font-size:11px; color:#64748b;">JPG / PNG (Auto-compressed)</div>
+            </div>
+          </div>
+          <p style="font-size:13.5px; margin:6px 0;"><strong>Name:</strong> <span id="profName"></span></p>
+          <p style="font-size:13.5px; margin:6px 0;"><strong>Username:</strong> <span id="profUser"></span></p>
+          <p style="font-size:13.5px; margin:6px 0 14px;"><strong>Role:</strong> <span id="profRole"></span></p>
+          <button type="button" class="btn btn-primary btn-sm" onclick="changeMyPin()">Change PIN</button>
+        </div>
+      </div>
+
+      <!-- Admin Tab -->
+      <div id="tab-admin-users" class="section">
+        <div class="card" id="adminBranchApprovalsCard">
+          <div class="card-title">Approval History & Pending Requests</div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>User</th>
+                  <th>Branch</th>
+                  <th>Time</th>
+                  <th>Status</th>
+                  <th style="text-align:right;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="adminBranchReqBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Staff Login / Logout History</div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Event</th>
+                  <th>User</th>
+                  <th>Branch</th>
+                  <th>Time</th>
+                </tr>
+              </thead>
+              <tbody id="adminLoginLogsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="admin-grid-2">
+          <div class="card">
+            <div class="card-title">Create New User</div>
+            <label>Full Name</label>
+            <input type="text" id="newUserFullName" placeholder="e.g. Ramesh Patil" />
+            <label>Username</label>
+            <input type="text" id="newUserUsername" placeholder="e.g. ramesh1" />
+            <label>PIN (4+ digits)</label>
+            <input type="password" id="newUserPin" inputmode="numeric" placeholder="1234" />
+            <label>Role</label>
+            <select id="newUserRole">
+              <option value="Staff">Staff</option>
+              <option value="Manager">Manager</option>
+              <option value="Admin">Admin</option>
+            </select>
+            <button type="button" id="createUserBtn" class="btn btn-primary" style="margin-top:6px;" onclick="createNewUser()">Create User</button>
+            <p id="createUserMsg" style="font-size:12.5px; font-weight:700; margin:8px 0 0; color:var(--green);"></p>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Users List</div>
+            <div style="overflow-x:auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Name / User</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="adminUsersTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="bottom-nav">
+      <button type="button" class="active" onclick="switchTab('tab-daily', this)">1. Daily</button>
+      <button type="button" onclick="switchTab('tab-profile', this); loadProfileTab();">2. Profile</button>
+      <button type="button" id="navAdminUsersBtn" class="is-hidden" onclick="switchTab('tab-admin-users', this); loadAdminUsersSection();">3. Admin</button>
+    </nav>
+  </div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbwdLsoxjmf0uhk1i802Jdse4lGeRxJutl-R5VcZRBfbP6FW2Ua3r61UCa80swMidSR5Jg/exec";
+    const NOTES = [500, 200, 100, 50, 20, 10];
+    const ALL_BRANCHES = ["Main Branch", "Post Road", "Tembhurni"];
+    let currentUser = null, todayStr = "", dayEntries = [], ledgerMap = {};
+    let closingSavedFlag = false, trfSentFlag = false, isCurrentDateToday = true, canEditPastApproved = false;
+    let currentRunningBalance = 0, currentTrfOutTotal = 0;
+    let dayCache = {};
+    let inflightPrefetch = {};
+    let approvedExtraBranches = [];
+    let pendingBranchRequests = [];
+    let approvalPollTimer = null;
+    let refreshDebounceTimer = null;
+
+    function isPowerUser() {
+      if (!currentUser) return false;
+      const r = currentUser.role, u = (currentUser.username || "").toLowerCase();
+      return r === "Admin" || r === "Manager" || u === "sharad" || u === "uday";
+    }
+
+    function isTransferParticular(d) {
+      const s = String(d || "").toUpperCase();
+      return s.includes("TRF TO MAIN") || s.includes("TRF TO HO") || s.includes("RCVD FROM");
+    }
+
+    function fmtNum(v) { return Number(v || 0).toLocaleString("en-US"); }
+    function getIstTodayStr() {
+      const p = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+      return `${p.find(x => x.type === "year").value}-${p.find(x => x.type === "month").value}-${p.find(x => x.type === "day").value}`;
+    }
+    function getYesterdayStr(baseDateStr) {
+      const d = new Date((baseDateStr || getIstTodayStr()) + "T12:00:00Z");
+      d.setUTCDate(d.getUTCDate() - 1);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function formatDenomSummary(dObj) {
+      if (!dObj) return "";
+      const parts = [];
+      NOTES.forEach(n => {
+        const q = Number(dObj[n]) || 0;
+        if (q > 0) parts.push(`${n}×${q}`);
+      });
+      return parts.join(", ");
+    }
+
+    function showModalLoader(msg) {
+      document.getElementById("loadingText").innerText = msg || "Processing...";
+      document.getElementById("loadingOverlay").classList.remove("is-hidden");
+    }
+    function hideModalLoader() {
+      document.getElementById("loadingOverlay").classList.add("is-hidden");
+    }
+
+    function startBgSync(label) {
+      document.getElementById("bgSyncText").innerText = label || "Syncing...";
+      document.getElementById("bgSyncPill").classList.remove("is-hidden");
+    }
+    function stopBgSync() {
+      document.getElementById("bgSyncPill").classList.add("is-hidden");
+    }
+
+    function buildDenomTable() {
+      document.getElementById("combinedDenomRows").innerHTML = NOTES.map(n => `
+        <tr>
+          <td><strong>₹ ${n}</strong></td>
+          <td><input type="number" inputmode="numeric" class="denom-input" id="tot_${n}" oninput="onClosingInputChange()" placeholder="0" /></td>
+          <td class="num" id="row_val_${n}">0</td>
+        </tr>`).join("");
+    }
+    buildDenomTable();
+
+    function updateHeaderBranchTitle() {
+      const curBranch = document.getElementById("branchSelect").value || "Main Branch";
+      document.getElementById("headerBranchTitle").innerText = curBranch.toUpperCase();
+      const headerDot = document.getElementById("headerApprovedDot");
+      if (headerDot) {
+        headerDot.classList.toggle("is-hidden", isPowerUser() || !approvedExtraBranches.includes(curBranch));
+      }
+    }
+
+    function applyProfilePhotoUI() {
+      if (!currentUser) return;
+      const savedPhoto = localStorage.getItem(`gs_photo_${currentUser.username}`) || currentUser.photoData || "";
+      const initial = (currentUser.fullName || currentUser.username || "U").charAt(0).toUpperCase();
+      ["headerAvatar", "profAvatar"].forEach(prefix => {
+        const img = document.getElementById(prefix + "Img"), fb = document.getElementById(prefix + "Fallback");
+        if (savedPhoto) { img.src = savedPhoto; img.classList.remove("is-hidden"); fb.classList.add("is-hidden"); }
+        else { img.classList.add("is-hidden"); fb.innerText = initial; fb.classList.remove("is-hidden"); }
+      });
+    }
+
+    function handleProfilePhotoUpload(event) {
+      const file = event.target.files && event.target.files[0]; if (!file || !currentUser) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = async () => {
+          const canvas = document.createElement("canvas"); const max = 180;
+          let w = img.width, h = img.height;
+          if (w > h && w > max) { h = Math.round(h * max / w); w = max; }
+          else if (h > max) { w = Math.round(w * max / h); h = max; }
+          canvas.width = w; canvas.height = h; canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+          localStorage.setItem(`gs_photo_${currentUser.username}`, dataUrl);
+          currentUser.photoData = dataUrl; applyProfilePhotoUI();
+          await api({ action: "saveProfilePhoto", username: currentUser.username, photoData: dataUrl });
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function api(payload) {
+      const r = await fetch(API_URL, { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
+      return JSON.parse(await r.text());
+    }
+
+    function logAuthEvent(eventType, branch) {
+      if (!currentUser) return;
+      api({
+        action: "logLogin",
+        eventType,
+        username: currentUser.username,
+        fullName: currentUser.fullName,
+        role: currentUser.role,
+        branch: branch || document.getElementById("branchSelect").value || ""
+      }).catch(() => {});
+    }
+
+    let isLoggingIn = false;
+    async function doLogin() {
+      if (isLoggingIn) return;
+      const selectedBranch = document.getElementById("loginBranch").value || "Main Branch";
+      const username = document.getElementById("loginUser").value.trim();
+      const pin = document.getElementById("loginPin").value.trim();
+      const btn = document.getElementById("loginSubmitBtn");
+      const msgEl = document.getElementById("loginMsg");
+      msgEl.innerText = "";
+      if (!username || !pin) {
+        msgEl.innerText = "Username aani PIN taka.";
+        return;
+      }
+      isLoggingIn = true;
+      btn.disabled = true;
+      btn.innerText = "Logging in...";
+      showModalLoader("Logging in...");
+      try {
+        const res = await api({ action: "login", username, pin });
+        if (res.status === "ok") {
+          currentUser = res.user;
+          localStorage.setItem("gs_rojmel_v10", JSON.stringify(currentUser));
+          localStorage.setItem("gs_selected_branch_v10", selectedBranch);
+          logAuthEvent("LOGIN", selectedBranch);
+          initApp();
+        } else {
+          msgEl.innerText = res.message || "Login failed.";
+        }
+      } catch (err) {
+        msgEl.innerText = "Network error. Please try again.";
+      } finally {
+        hideModalLoader();
+        isLoggingIn = false;
+        btn.disabled = false;
+        btn.innerText = "Login";
+      }
+    }
+
+    function getCacheKey(date, branch) {
+      return `${date}__${branch}`;
+    }
+
+    function prefetchView(branch, date, force = false) {
+      if (!currentUser || !currentUser.username) return Promise.resolve(null);
+      const targetDate = date || getIstTodayStr();
+      const key = getCacheKey(targetDate, branch);
+      if (!force && dayCache[key]) return Promise.resolve(dayCache[key]);
+      if (!force && inflightPrefetch[key]) return inflightPrefetch[key];
+
+      const p = api({ action: "getBranchDay", branch, date: targetDate, username: currentUser.username })
+        .then(res => {
+          if (res && res.status === "ok") {
+            dayCache[key] = res;
+          }
+          return res;
+        })
+        .catch(() => null)
+        .finally(() => {
+          delete inflightPrefetch[key];
+        });
+
+      inflightPrefetch[key] = p;
+      return p;
+    }
+
+    function preloadAllBranchesAndYesterday(activeBranch) {
+      const tDate = getIstTodayStr();
+      const yDate = getYesterdayStr(tDate);
+      const branchesToPreload = isPowerUser() ? ALL_BRANCHES : [activeBranch];
+
+      branchesToPreload.forEach(b => {
+        if (b !== activeBranch) prefetchView(b, tDate, false);
+        prefetchView(b, yDate, false);
+      });
+    }
+
+    function applyRoleVisibilityUI() {
+      const power = isPowerUser();
+      const adminNavBtn = document.getElementById("navAdminUsersBtn");
+      const branchCardsRow = document.getElementById("branchSwitchCards");
+      if (adminNavBtn) adminNavBtn.classList.toggle("is-hidden", !power);
+      if (branchCardsRow) branchCardsRow.classList.toggle("is-hidden", !power);
+    }
+
+    function updateApprovedDotsUI() {
+      ALL_BRANCHES.forEach(b => {
+        const dotEl = document.getElementById(`dot_${b.replace(/\s+/g, "_")}`);
+        if (dotEl) {
+          dotEl.classList.toggle("is-hidden", isPowerUser() || !approvedExtraBranches.includes(b));
+        }
+      });
+      updateHeaderBranchTitle();
+    }
+
+    function stopApprovalPolling() {
+      if (approvalPollTimer) {
+        clearInterval(approvalPollTimer);
+        approvalPollTimer = null;
+      }
+    }
+
+    function startApprovalPolling(branch, date) {
+      stopApprovalPolling();
+      approvalPollTimer = setInterval(async () => {
+        if (!currentUser || isPowerUser()) {
+          stopApprovalPolling();
+          return;
+        }
+        try {
+          const res = await api({ action: "getBranchDay", branch, date, username: currentUser.username });
+          if (res && res.status === "ok") {
+            const approved = Array.isArray(res.approvedExtraBranches) && res.approvedExtraBranches.includes(branch);
+            if (approved) {
+              stopApprovalPolling();
+              dayCache[getCacheKey(date, branch)] = res;
+              applyBranchDayData(res, branch, date);
+            }
+          }
+        } catch (e) {}
+      }, 5000);
+    }
+
+    function updateStaffApprovalGateUI(branch, date) {
+      const gate = document.getElementById("approvalGateOverlay");
+      const titleEl = document.getElementById("gateBranchTitle");
+      const msgEl = document.getElementById("gateStatusMsg");
+      const btn = document.getElementById("gateReqBtn");
+      updateApprovedDotsUI();
+
+      if (isPowerUser() || approvedExtraBranches.includes(branch)) {
+        gate.classList.add("is-hidden");
+        stopApprovalPolling();
+        return true;
+      }
+
+      gate.classList.remove("is-hidden");
+      titleEl.innerText = branch;
+      const isPending = pendingBranchRequests.some(r => r.targetBranch === branch && r.date === date && r.status === "Pending");
+      if (isPending) {
+        msgEl.innerText = "Approval request pathavli ahe. Admin approve kelyavar auto open hoil...";
+        btn.disabled = true;
+        btn.innerText = "Waiting for Approval...";
+        startApprovalPolling(branch, date);
+      } else {
+        msgEl.innerText = "Entry sathi Admin approval ghene garjeche ahe.";
+        btn.disabled = false;
+        btn.innerText = "Send Approval Request";
+        stopApprovalPolling();
+      }
+      return false;
+    }
+
+    async function requestBranchAccessApproval() {
+      const branch = document.getElementById("branchSelect").value;
+      const date = document.getElementById("dateSelect").value || getIstTodayStr();
+      const btn = document.getElementById("gateReqBtn");
+      btn.disabled = true;
+      btn.innerText = "Sending...";
+      try {
+        await api({
+          action: "requestBranchAccess",
+          username: currentUser.username,
+          fullName: currentUser.fullName,
+          targetBranch: branch,
+          date
+        });
+        if (!pendingBranchRequests.some(r => r.targetBranch === branch && r.date === date && r.status === "Pending")) {
+          pendingBranchRequests.push({ username: currentUser.username, targetBranch: branch, date, status: "Pending" });
+        }
+        updateStaffApprovalGateUI(branch, date);
+      } catch (e) {
+        btn.disabled = false;
+        btn.innerText = "Send Approval Request";
+        alert("Request pathavtana error aali.");
+      }
+    }
+
+    function initApp() {
+      document.getElementById("loginScreen").classList.add("is-hidden");
+      document.getElementById("appShell").classList.remove("is-hidden");
+      document.getElementById("headerUser").innerText = `${currentUser.fullName} • ${currentUser.role}`;
+      const startDate = getIstTodayStr();
+      document.getElementById("dateSelect").value = startDate;
+      applyRoleVisibilityUI();
+
+      const savedBranch = localStorage.getItem("gs_selected_branch_v10");
+      const activeBranch = ALL_BRANCHES.includes(savedBranch) ? savedBranch : "Main Branch";
+      setSelectedBranch(activeBranch, false);
+      applyProfilePhotoUI();
+
+      loadBranchDay();
+      preloadAllBranchesAndYesterday(activeBranch);
+    }
+
+    const saved = localStorage.getItem("gs_rojmel_v10");
+    if (saved) { try { currentUser = JSON.parse(saved); if (currentUser && currentUser.username) initApp(); } catch (e) {} }
+
+    function logout() {
+      stopApprovalPolling();
+      logAuthEvent("LOGOUT", document.getElementById("branchSelect").value);
+      localStorage.removeItem("gs_rojmel_v10");
+      localStorage.removeItem("gs_selected_branch_v10");
+      setTimeout(() => location.reload(), 200);
+    }
+    function syncBranchCardsUI(activeBranch) {
+      document.querySelectorAll("#branchSwitchCards .branch-pill-card").forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("data-branch") === activeBranch);
+      });
+    }
+    function setSelectedBranch(branchName, shouldLoad = true) {
+      const valid = ALL_BRANCHES.includes(branchName) ? branchName : "Main Branch";
+      document.getElementById("branchSelect").value = valid;
+      localStorage.setItem("gs_selected_branch_v10", valid);
+      syncBranchCardsUI(valid);
+      updateHeaderBranchTitle();
+      if (shouldLoad) loadBranchDay();
+    }
+    function selectBranchCard(branchName) {
+      setSelectedBranch(branchName, true);
+    }
+    function setQuickDate(m) {
+      const t = todayStr || getIstTodayStr();
+      const d = new Date(t + "T12:00:00Z"); if (m === "yesterday") d.setUTCDate(d.getUTCDate() - 1);
+      document.getElementById("dateSelect").value = d.toISOString().slice(0, 10);
+      loadBranchDay();
+    }
+    function stepDate(delta) {
+      const d = new Date((document.getElementById("dateSelect").value || getIstTodayStr()) + "T12:00:00Z");
+      d.setUTCDate(d.getUTCDate() + delta);
+      document.getElementById("dateSelect").value = d.toISOString().slice(0, 10);
+      loadBranchDay();
+    }
+
+    function switchTab(id, btn) {
+      document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+      document.querySelectorAll("nav.bottom-nav button").forEach(b => b.classList.remove("active"));
+      document.getElementById(id).classList.add("active"); if (btn) btn.classList.add("active");
+    }
+
+    function applyBranchDayData(res, branch, date) {
+      if (!res || res.status !== "ok") return;
+      todayStr = res.todayStr || getIstTodayStr();
+      dayEntries = res.entries || [];
+      ledgerMap = res.ledgerMap || {};
+      isCurrentDateToday = (date === todayStr);
+      canEditPastApproved = (res.pastEditStatus === "Approved");
+
+      document.getElementById("branchTitleJama").innerText = branch;
+      document.getElementById("branchTitleKharch").innerText = branch;
+      document.getElementById("particularsList").innerHTML = Object.keys(ledgerMap).sort().map(k => `<option value="${k}">`).join("");
+
+      const showMainSummary = (branch === "Main Branch" && isPowerUser());
+      document.getElementById("mainBranchKpiStrip").classList.toggle("is-hidden", !showMainSummary);
+      document.getElementById("mainBranchTablesSide").classList.toggle("is-hidden", !showMainSummary);
+      if (showMainSummary) {
+        renderMainBranchSummary(date, res.allBranchesSummary || {}, res.transfers || []);
+      }
+
+      approvedExtraBranches = Array.isArray(res.approvedExtraBranches) ? res.approvedExtraBranches : [];
+      pendingBranchRequests = Array.isArray(res.pendingBranchRequests) ? res.pendingBranchRequests : [];
+
+      const branchAllowed = updateStaffApprovalGateUI(branch, date);
+      const isEditable = (isPowerUser() || branchAllowed) && (isCurrentDateToday || canEditPastApproved);
+      const lockBanner = document.getElementById("pastLockBanner");
+      document.getElementById("pastEditMsg").innerText = "";
+
+      if (!isCurrentDateToday && !canEditPastApproved && !isPowerUser()) {
+        lockBanner.classList.remove("is-hidden");
+      } else {
+        lockBanner.classList.add("is-hidden");
+      }
+
+      document.getElementById("jamaEntryForm").style.display = isEditable ? "block" : "none";
+      document.getElementById("kharchEntryForm").style.display = isEditable ? "block" : "none";
+      NOTES.forEach(n => { document.getElementById(`tot_${n}`).disabled = !isEditable; });
+
+      const daily = res.daily || {};
+      currentRunningBalance = Number(daily.runningBalance) || 0;
+      const totDenom = daily.totalDenom || {};
+      NOTES.forEach(n => { document.getElementById(`tot_${n}`).value = Number(totDenom[n]) || ""; });
+
+      closingSavedFlag = Boolean(daily.isSaved);
+      const branchTrfs = (res.transfers || []).filter(t => t.fromBranch === branch && t.date === date);
+      trfSentFlag = branchTrfs.length > 0;
+      currentTrfOutTotal = branchTrfs.reduce((s, t) => s + (Number(t.amount) || 0), 0);
+
+      renderNotifications(res.transfers || []);
+      renderEntries(isEditable);
+      recalcAllClosing();
+      updateActionButtons(isEditable);
+    }
+
+    async function loadBranchDay(forceRefresh = false) {
+      const branch = document.getElementById("branchSelect").value;
+      const date = document.getElementById("dateSelect").value || getIstTodayStr();
+      const key = getCacheKey(date, branch);
+      updateHeaderBranchTitle();
+
+      if (dayCache[key] && !forceRefresh) {
+        applyBranchDayData(dayCache[key], branch, date);
+      }
+
+      startBgSync(branch);
+      try {
+        const res = await api({ action: "getBranchDay", branch, date, username: currentUser.username });
+        if (res && res.status === "ok") {
+          dayCache[key] = res;
+          if (document.getElementById("branchSelect").value === branch && (document.getElementById("dateSelect").value || getIstTodayStr()) === date) {
+            applyBranchDayData(res, branch, date);
+          }
+        }
+      } finally { stopBgSync(); }
+    }
+
+    function scheduleQuietSync(branch, date) {
+      if (refreshDebounceTimer) clearTimeout(refreshDebounceTimer);
+      refreshDebounceTimer = setTimeout(async () => {
+        try {
+          const fresh = await api({ action: "getBranchDay", branch, date, username: currentUser.username });
+          if (fresh && fresh.status === "ok") {
+            dayCache[getCacheKey(date, branch)] = fresh;
+          }
+        } catch (e) {}
+      }, 3500);
+    }
+
+    async function onPastEditButtonClick() {
+      const branch = document.getElementById("branchSelect").value;
+      const date = document.getElementById("dateSelect").value;
+      const msgEl = document.getElementById("pastEditMsg");
+      msgEl.innerText = "waitin for admin aproval call admin for aproval";
+      startBgSync("Requesting...");
+      try {
+        await api({ action: "requestPastEdit", branch, date, username: currentUser.username });
+      } catch (e) {}
+      finally {
+        stopBgSync();
+        msgEl.innerText = "waitin for admin aproval call admin for aproval";
+      }
+    }
+
+    function renderMainBranchSummary(date, allBranchesSummary, transfers) {
+      document.getElementById("summaryReportDateLabel").innerText = `Date: ${date}`;
+      const dateTrfs = (transfers || []).filter(t => t.date === date);
+
+      let totalTrfAmt = 0, verifiedAmt = 0, pendingAmt = 0, denomSum = 0;
+
+      dateTrfs.forEach(t => {
+        const amt = Number(t.amount) || 0;
+        totalTrfAmt += amt;
+        if (String(t.status).toLowerCase() === "verified") verifiedAmt += amt;
+        else pendingAmt += amt;
+        const d = t.denom || {};
+        NOTES.forEach(n => { denomSum += (Number(d[n]) || 0) * n; });
+      });
+
+      let allBranchesClosingSum = 0;
+      document.getElementById("mbBranchSummaryBody").innerHTML = ALL_BRANCHES.map(b => {
+        const s = allBranchesSummary[b] || {};
+        const trfForB = dateTrfs.filter(t => t.fromBranch === b).reduce((acc, item) => acc + (Number(item.amount) || 0), 0);
+        const opening = Number(s.runningBalance) || 0;
+        const jama = Number(s.totalJama) || 0;
+        const kharch = Number(s.totalKharch) || 0;
+        const closing = Number(s.closingBalance) || (opening + jama - kharch - trfForB);
+        allBranchesClosingSum += closing;
+        return `<tr>
+          <td><strong>${b}</strong></td>
+          <td class="num">₹ ${fmtNum(opening)}</td>
+          <td class="num" style="color:var(--accent);">₹ ${fmtNum(jama)}</td>
+          <td class="num" style="color:var(--red);">₹ ${fmtNum(kharch)}</td>
+          <td class="num" style="color:var(--amber);">₹ ${fmtNum(trfForB)}</td>
+          <td class="num" style="color:var(--green);">₹ ${fmtNum(closing)}</td>
+        </tr>`;
+      }).join("");
+
+      document.getElementById("mbTransfersReportBody").innerHTML = dateTrfs.length ? dateTrfs.map(t => {
+        const isVer = String(t.status).toLowerCase() === "verified";
+        const notesStr = formatDenomSummary(t.denom);
+        return `<tr>
+          <td>
+            <strong>${t.fromBranch}</strong>
+            <span class="time-tag">${t.sentTime || ""}</span>
+            ${notesStr ? `<span class="note-chip">${notesStr}</span>` : ""}
+          </td>
+          <td>${t.sentBy}</td>
+          <td class="num">₹ ${fmtNum(t.amount)}</td>
+          <td><span class="${isVer ? "tag-in" : "tag-pending"}">${t.status}</span></td>
+          <td style="text-align:right;">${!isVer && isPowerUser() ? `<button type="button" class="btn btn-green btn-sm" onclick="verifyTransfer('${t.trfId}')">Accept</button>` : (isVer ? "✓" : "-")}</td>
+        </tr>`;
+      }).join("") : `<tr><td colspan="5" style="text-align:center; color:#94a3b8;">No transfers for ${date}</td></tr>`;
+
+      document.getElementById("mbKpiTotalTrf").innerText = `₹ ${fmtNum(totalTrfAmt)}`;
+      document.getElementById("mbKpiVerified").innerText = `₹ ${fmtNum(verifiedAmt)}`;
+      document.getElementById("mbKpiPending").innerText = `₹ ${fmtNum(pendingAmt)}`;
+      document.getElementById("mbKpiBranchesClosing").innerText = `₹ ${fmtNum(allBranchesClosingSum)}`;
+      document.getElementById("mbDenomGrandTotal").innerText = `₹ ${fmtNum(denomSum || totalTrfAmt)}`;
+    }
+
+    function renderNotifications(transfers) {
+      let html = "";
+      const pendingTrfs = (transfers || []).filter(t => t.status === "Pending");
+      if (isPowerUser() && pendingTrfs.length > 0 && document.getElementById("branchSelect").value !== "Main Branch") {
+        html += `<div class="alert-box" style="background:#dbeafe; border-color:#3b82f6; color:#1e3a8a;"><strong>Pending Cash Transfers to Main Branch:</strong>`;
+        pendingTrfs.forEach(t => {
+          const notesStr = formatDenomSummary(t.denom);
+          html += `<div class="alert-row"><span><b>${t.fromBranch}</b> • ₹ ${fmtNum(t.amount)} (${t.sentBy}) ${notesStr ? `[${notesStr}]` : ""}</span><button class="btn btn-green btn-sm" onclick="verifyTransfer('${t.trfId}')">Accept</button></div>`;
+        });
+        html += `</div>`;
+      }
+      document.getElementById("notificationArea").innerHTML = html;
+    }
+
+    async function verifyTransfer(trfId) {
+      if (!confirm("Confirm cash received at Main Branch?")) return;
+      showModalLoader("Accepting transfer...");
+      try {
+        const res = await api({ action: "verifyTransfer", trfId, verifiedBy: currentUser.username });
+        if (res.status === "ok") loadBranchDay(true);
+      } finally { hideModalLoader(); }
+    }
+
+    function renderEntries(isEditable) {
+      const jamaList = dayEntries.filter(e => e.type === "जमा" && !isTransferParticular(e.details));
+      const kharchList = dayEntries.filter(e => e.type === "खर्च" && !isTransferParticular(e.details));
+
+      document.getElementById("jamaTableBody").innerHTML = jamaList.length ? jamaList.map(e => `<tr><td><strong>${e.details}</strong><span class="time-tag">${e.timeStr} • ${e.enteredBy}</span></td><td class="num">${fmtNum(e.amount)}</td><td>${isEditable ? `<button type="button" class="btn btn-red btn-sm" style="padding:3px 7px;" onclick="deleteEntry('${e.id}')">×</button>` : ''}</td></tr>`).join("") : `<tr><td colspan="3" style="text-align:center; color:#94a3b8; padding:16px;">No Jama entries</td></tr>`;
+      document.getElementById("kharchTableBody").innerHTML = kharchList.length ? kharchList.map(e => `<tr><td class="num">${fmtNum(e.amount)}</td><td><strong>${e.details}</strong><span class="time-tag">${e.timeStr} • ${e.enteredBy}</span></td><td>${isEditable ? `<button type="button" class="btn btn-red btn-sm" style="padding:3px 7px;" onclick="deleteEntry('${e.id}')">×</button>` : ''}</td></tr>`).join("") : `<tr><td colspan="3" style="text-align:center; color:#94a3b8; padding:16px;">No Kharch entries</td></tr>`;
+    }
+
+    function syncCacheWithCurrentEntries(branch, date) {
+      const key = getCacheKey(date, branch);
+      if (dayCache[key]) {
+        dayCache[key] = { ...dayCache[key], entries: [...dayEntries] };
+      }
+    }
+
+    async function submitEntry(type) {
+      const branch = document.getElementById("branchSelect").value;
+      const date = document.getElementById("dateSelect").value || getIstTodayStr();
+      const detEl = document.getElementById(type === "जमा" ? "jamaDetails" : "kharchDetails");
+      const amtEl = document.getElementById(type === "जमा" ? "jamaAmount" : "kharchAmount");
+      const details = detEl.value.trim().toUpperCase();
+      const amount = Number(amtEl.value);
+      if (!details || !amount) return alert("Details aani Amount taka.");
+
+      const tempId = "RM" + Date.now();
+      const nowTime = new Date().toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" });
+      dayEntries.push({ id: tempId, type, details, amount, timeStr: nowTime, enteredBy: currentUser.username });
+      syncCacheWithCurrentEntries(branch, date);
+      detEl.value = "";
+      amtEl.value = "";
+      detEl.focus();
+
+      const isEditable = (isPowerUser() || approvedExtraBranches.includes(branch)) && (isCurrentDateToday || canEditPastApproved);
+      renderEntries(isEditable);
+      recalcAllClosing();
+      updateActionButtons(isEditable);
+
+      startBgSync("Saving...");
+      api({ action: "addEntry", id: tempId, branch, date, type, details, amount, timeStr: nowTime, enteredBy: currentUser.username, canEditPast: canEditPastApproved })
+        .then(res => {
+          if (res && res.status === "ok") {
+            scheduleQuietSync(branch, date);
+          } else {
+            dayEntries = dayEntries.filter(e => e.id !== tempId);
+            syncCacheWithCurrentEntries(branch, date);
+            renderEntries(isEditable);
+            recalcAllClosing();
+            alert((res && res.message) || "Error saving entry");
+          }
+        })
+        .catch(() => {})
+        .finally(() => stopBgSync());
+    }
+
+    async function deleteEntry(id) {
+      if (!confirm("Delete entry?")) return;
+      const branch = document.getElementById("branchSelect").value;
+      const date = document.getElementById("dateSelect").value || getIstTodayStr();
+      const backupEntries = [...dayEntries];
+
+      dayEntries = dayEntries.filter(e => String(e.id) !== String(id));
+      syncCacheWithCurrentEntries(branch, date);
+      const isEditable = (isPowerUser() || approvedExtraBranches.includes(branch)) && (isCurrentDateToday || canEditPastApproved);
+      renderEntries(isEditable);
+      recalcAllClosing();
+      updateActionButtons(isEditable);
+
+      startBgSync("Deleting...");
+      api({ action: "deleteEntry", id })
+        .then(res => {
+          if (res && res.status === "ok") {
+            scheduleQuietSync(branch, date);
+          } else {
+            dayEntries = backupEntries;
+            syncCacheWithCurrentEntries(branch, date);
+            renderEntries(isEditable);
+            recalcAllClosing();
+            alert((res && res.message) || "Error deleting entry");
+          }
+        })
+        .catch(() => {})
+        .finally(() => stopBgSync());
+    }
+
+    function onClosingInputChange() {
+      closingSavedFlag = false;
+      recalcAllClosing();
+      updateActionButtons(isCurrentDateToday || canEditPastApproved);
+    }
+
+    function updateActionButtons(isEditable) {
+      const saveBtn = document.getElementById("saveClosingBtn");
+      const trfBtn = document.getElementById("openTrfModalBtn");
+      const branch = document.getElementById("branchSelect").value;
+
+      saveBtn.disabled = !isEditable || closingSavedFlag;
+      saveBtn.innerText = closingSavedFlag ? "Closing Saved ✓" : "Save Closing";
+      saveBtn.className = closingSavedFlag ? "btn btn-saved" : "btn btn-primary";
+
+      if (closingSavedFlag && !trfSentFlag && isEditable && branch !== "Main Branch") {
+        trfBtn.classList.remove("is-hidden");
+      } else {
+        trfBtn.classList.add("is-hidden");
+      }
+    }
+
+    function recalcAllClosing() {
+      const running = currentRunningBalance;
+      let totalJama = 0, totalKharch = 0;
+      dayEntries.forEach(e => {
+        if (isTransferParticular(e.details)) return;
+        if (e.type === "जमा") totalJama += Number(e.amount) || 0; else totalKharch += Number(e.amount) || 0;
+      });
+
+      const pageTotal = running + totalJama;
+      const closing = pageTotal - totalKharch - currentTrfOutTotal;
+      let totNotesCash = 0;
+
+      NOTES.forEach(n => {
+        const qty = Number(document.getElementById(`tot_${n}`).value) || 0;
+        const val = qty * n; totNotesCash += val;
+        document.getElementById(`row_val_${n}`).innerText = fmtNum(val);
+      });
+
+      document.getElementById("totDrawerCash").innerText = `₹ ${fmtNum(totNotesCash)}`;
+      document.getElementById("totDrawerCashFoot").innerText = `₹ ${fmtNum(totNotesCash)}`;
+      document.getElementById("jamaBadgeTotal").innerText = `₹ ${fmtNum(totalJama)}`;
+      document.getElementById("kharchBadgeTotal").innerText = `₹ ${fmtNum(totalKharch)}`;
+
+      // Top KPI Strip (Single Source of Truth)
+      document.getElementById("kpiBranchOpening").innerText = `₹ ${fmtNum(running)}`;
+      document.getElementById("kpiBranchJama").innerText = `₹ ${fmtNum(totalJama)}`;
+      document.getElementById("kpiBranchKharch").innerText = `₹ ${fmtNum(totalKharch)}`;
+      document.getElementById("kpiBranchTrf").innerText = `₹ ${fmtNum(currentTrfOutTotal)}`;
+      document.getElementById("kpiClosingBalance").innerText = `₹ ${fmtNum(closing)}`;
+      document.getElementById("kpiBranchRemaining").innerText = `₹ ${fmtNum(totNotesCash)}`;
+
+      const diff = totNotesCash - closing;
+      const diffAmtEl = document.getElementById("diffAmountCell");
+      const diffStatEl = document.getElementById("diffStatusCell");
+      const diffCard = document.getElementById("kpiDiffCard");
+
+      if (diff === 0) {
+        diffAmtEl.innerText = "₹ 0";
+        diffAmtEl.style.color = "#065f46";
+        diffStatEl.innerText = "OK";
+        diffStatEl.className = "status-badge-pill status-ok";
+        diffCard.className = "kpi-card diff-ok";
+      } else {
+        const lbl = diff < 0 ? "SHORT" : "EXCESS";
+        diffAmtEl.innerText = `₹ ${fmtNum(Math.abs(diff))}`;
+        diffAmtEl.style.color = "#991b1b";
+        diffStatEl.innerText = lbl;
+        diffStatEl.className = "status-badge-pill status-diff";
+        diffCard.className = "kpi-card diff-bad";
+      }
+      return { running, totalJama, totalKharch, closing, totNotesCash, diff };
+    }
+
+    async function saveClosingData() {
+      const calc = recalcAllClosing();
+      if (calc.diff !== 0) {
+        const lbl = calc.diff < 0 ? "SHORT" : "EXCESS";
+        alert(`₹ ${fmtNum(Math.abs(calc.diff))} ${lbl} ahe! Krupaya aadhi ${lbl} chi entry taka aani diff 0 kara, nantar Save Closing kara.`);
+        return;
+      }
+
+      const branch = document.getElementById("branchSelect").value, date = document.getElementById("dateSelect").value;
+      const totalDenom = {};
+      NOTES.forEach(n => { totalDenom[n] = Number(document.getElementById(`tot_${n}`).value) || 0; });
+
+      showModalLoader("Saving Closing...");
+      try {
+        const res = await api({
+          action: "saveClosing", date, branch, runningBalance: calc.running,
+          totalJama: calc.totalJama, totalKharch: calc.totalKharch, closingBalance: calc.closing,
+          remainingCash: calc.totNotesCash, diff: 0, totalDenom, remDenom: totalDenom, updatedBy: currentUser.username
+        });
+        if (res.status === "ok") { closingSavedFlag = true; updateActionButtons(true); }
+        else alert("Error saving closing.");
+      } finally { hideModalLoader(); }
+    }
+
+    function openTrfModal() {
+      document.getElementById("trfModalRows").innerHTML = NOTES.map(n => {
+        const avail = Number(document.getElementById(`tot_${n}`).value) || 0;
+        return `<tr>
+          <td><strong>₹ ${n}</strong></td>
+          <td style="text-align:center;">${avail}</td>
+          <td><input type="number" min="0" max="${avail}" class="denom-input" id="m_trf_${n}" oninput="recalcTrfModal()" placeholder="0" /></td>
+          <td class="num" id="m_val_${n}">0</td>
+        </tr>`;
+      }).join("");
+      recalcTrfModal();
+      document.getElementById("trfModalOverlay").classList.remove("is-hidden");
+    }
+
+    function closeTrfModal() { document.getElementById("trfModalOverlay").classList.add("is-hidden"); }
+
+    function recalcTrfModal() {
+      let total = 0;
+      NOTES.forEach(n => {
+        const qty = Number(document.getElementById(`m_trf_${n}`).value) || 0;
+        const val = qty * n; total += val;
+        document.getElementById(`m_val_${n}`).innerText = fmtNum(val);
+      });
+      document.getElementById("trfModalTotal").innerText = `₹ ${fmtNum(total)}`;
+      return total;
+    }
+
+    async function confirmSendCashToMain() {
+      const total = recalcTrfModal();
+      if (total <= 0) return alert("Kiman ek note sankhya taka.");
+      const fromBranch = document.getElementById("branchSelect").value, date = document.getElementById("dateSelect").value;
+      const denom = {}; NOTES.forEach(n => { denom[n] = Number(document.getElementById(`m_trf_${n}`).value) || 0; });
+
+      closeTrfModal();
+      showModalLoader("Sending TRF TO MAIN BRANCH...");
+      try {
+        const res = await api({ action: "sendToMainBranch", date, fromBranch, amount: total, denom, sentBy: currentUser.username });
+        if (res.status === "ok") {
+          alert(`₹ ${fmtNum(total)} Main Branch la pathavle ahe!`);
+          loadBranchDay(true);
+        } else alert(res.message || "Error");
+      } finally { hideModalLoader(); }
+    }
+
+    function loadProfileTab() {
+      document.getElementById("profName").innerText = currentUser.fullName;
+      document.getElementById("profUser").innerText = currentUser.username;
+      document.getElementById("profRole").innerText = currentUser.role;
+      applyProfilePhotoUI();
+    }
+
+    async function changeMyPin() {
+      const newPin = (prompt("Navin PIN taka (min 4 digits):") || "").trim();
+      if (newPin.length >= 4) { await api({ action: "changePin", username: currentUser.username, newPin }); alert("PIN updated!"); }
+    }
+
+    async function loadAdminUsersSection() {
+      if (!isPowerUser()) return;
+      startBgSync("Loading admin data...");
+      try {
+        const res = await api({ action: "getUsersAndBranchRequests", adminUsername: currentUser.username });
+        if (res && res.status === "ok") {
+          renderAdminBranchRequests(res.branchRequests || []);
+          renderAdminLoginLogs(res.loginLogs || []);
+          renderAdminUsersList(res.users || []);
+        }
+      } finally {
+        stopBgSync();
+      }
+    }
+
+    function renderAdminBranchRequests(reqs) {
+      const tbody = document.getElementById("adminBranchReqBody");
+      if (!tbody) return;
+      if (!reqs.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#94a3b8;">No approval history</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = reqs.map(r => {
+        const isPending = String(r.status) === "Pending";
+        const badgeClass = String(r.status) === "Approved" ? "tag-in" : (isPending ? "tag-pending" : "tag-out");
+        return `<tr>
+          <td>${r.date || ""}</td>
+          <td><strong>${r.username}</strong></td>
+          <td><strong>${r.targetBranch || ""}</strong></td>
+          <td>${r.reqTime || ""}</td>
+          <td><span class="${badgeClass}">${r.status}</span></td>
+          <td style="text-align:right;">
+            ${isPending ? `<button type="button" class="btn btn-green btn-sm" onclick="decideBranchRequest('${r.reqId}', 'Approved')">Approve</button>
+            <button type="button" class="btn btn-red btn-sm" onclick="decideBranchRequest('${r.reqId}', 'Rejected')">Reject</button>` : (r.approvedBy || "✓")}
+          </td>
+        </tr>`;
+      }).join("");
+    }
+
+    function renderAdminLoginLogs(logs) {
+      const tbody = document.getElementById("adminLoginLogsBody");
+      if (!tbody) return;
+      if (!logs.length) {
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#94a3b8;">No login/logout logs</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = logs.map(l => `<tr>
+        <td><span class="${l.eventType === 'LOGIN' ? 'tag-in' : 'tag-out'}">${l.eventType}</span></td>
+        <td><strong>${l.fullName || l.username}</strong></td>
+        <td>${l.branch || "-"}</td>
+        <td>${l.loginTime || ""}</td>
+      </tr>`).join("");
+    }
+
+    async function decideBranchRequest(reqId, decision) {
+      showModalLoader(decision === "Approved" ? "Approving..." : "Rejecting...");
+      try {
+        const res = await api({ action: "decideBranchAccess", reqId, decision, decidedBy: currentUser.username });
+        if (res && res.status === "ok") loadAdminUsersSection();
+      } finally { hideModalLoader(); }
+    }
+
+    function renderAdminUsersList(users) {
+      const tbody = document.getElementById("adminUsersTableBody");
+      if (!tbody) return;
+      if (!users.length) {
+        tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; color:#94a3b8;">No users found</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = users.map(u => `<tr>
+        <td><strong>${u.fullName || u.username}</strong><span class="time-tag">${u.username}</span></td>
+        <td>${u.role || "Staff"}</td>
+        <td><span class="tag-in">${u.active || "Yes"}</span></td>
+      </tr>`).join("");
+    }
+
+    async function createNewUser() {
+      const fullName = document.getElementById("newUserFullName").value.trim();
+      const username = document.getElementById("newUserUsername").value.trim().toLowerCase();
+      const pin = document.getElementById("newUserPin").value.trim();
+      const role = document.getElementById("newUserRole").value;
+      const msgEl = document.getElementById("createUserMsg");
+      msgEl.style.color = "var(--red)";
+      msgEl.innerText = "";
+
+      if (!fullName || !username || pin.length < 4) {
+        msgEl.innerText = "Full Name, Username aani 4+ digit PIN taka.";
+        return;
+      }
+
+      showModalLoader("Creating user...");
+      try {
+        const res = await api({
+          action: "createUser", fullName, username, pin, role, createdBy: currentUser.username
+        });
+        if (res && res.status === "ok") {
+          msgEl.style.color = "var(--green)";
+          msgEl.innerText = `User '${username}' create jhala!`;
+          document.getElementById("newUserFullName").value = "";
+          document.getElementById("newUserUsername").value = "";
+          document.getElementById("newUserPin").value = "";
+          loadAdminUsersSection();
+        } else {
+          msgEl.innerText = (res && res.message) || "User create kartana error aali.";
+        }
+      } catch (e) {
+        msgEl.innerText = "Network error while creating user.";
+      } finally { hideModalLoader(); }
+    }
+  </script>
+</body>
+</html>
+
+
+
