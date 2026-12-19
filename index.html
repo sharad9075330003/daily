@@ -39,7 +39,7 @@
     @keyframes pulseDot { 0%, 100% { transform: scale(0.8); opacity: 0.5; } 50% { transform: scale(1.2); opacity: 1; } }
 
     /* Overlays */
-    #loadingOverlay, #trfModalOverlay, #showMorningModalOverlay {
+    #loadingOverlay, #trfModalOverlay {
       position: fixed; inset: 0; background: rgba(15, 23, 42, 0.62); backdrop-filter: blur(3px);
       z-index: 999999; display: flex; align-items: center; justify-content: center; padding: 16px;
     }
@@ -166,16 +166,6 @@
     .kpi-card.diff-ok { border-top: 3px solid #059669; background: #ecfdf5; border-color: #a7f3d0; }
     .kpi-card.diff-bad { border-top: 3px solid #dc2626; background: #fef2f2; border-color: #fecaca; }
 
-    /* Morning Verify Panel */
-    .morning-verify-card {
-      background: #fff; border: 2px solid #f59e0b; border-radius: 14px; padding: 16px; margin-bottom: 14px;
-      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.12);
-    }
-    .morning-grid {
-      display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; align-items: start;
-    }
-    @media (max-width: 820px) { .morning-grid { grid-template-columns: 1fr; } }
-
     /* 3-Column Entry Workspace: Jama | Kharch | Notes Count */
     .entry-workspace-3 {
       display: grid;
@@ -288,28 +278,6 @@
     <span id="bgSyncText">Syncing...</span>
   </div>
 
-  <!-- Show Morning Cash Modal -->
-  <div id="showMorningModalOverlay" class="is-hidden">
-    <div class="trf-modal-card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <h3 style="margin:0; font-size:17px; color:#0f172a;">Morning Opening Cash Details</h3>
-        <button type="button" class="btn btn-sm" style="background:#f1f5f9; color:#334155;" onclick="closeShowMorningModal()">✕</button>
-      </div>
-      <div style="font-size:12.5px; color:#475569; margin-bottom:10px;" id="showMorningDateLabel"></div>
-      <table>
-        <thead><tr><th>Note</th><th style="text-align:center;">Qty</th><th class="num">Amount</th></tr></thead>
-        <tbody id="showMorningModalRows"></tbody>
-        <tfoot>
-          <tr style="background:#ecfdf5; font-weight:800; border-top:2px solid #a7f3d0;">
-            <td colspan="2">Total Morning Cash</td>
-            <td class="num" style="color:var(--green); font-size:15px;" id="showMorningModalTotal">₹ 0</td>
-          </tr>
-        </tfoot>
-      </table>
-      <button type="button" class="btn btn-primary" style="margin-top:14px;" onclick="closeShowMorningModal()">Close</button>
-    </div>
-  </div>
-
   <!-- Center Approval Gate for Staff -->
   <div id="approvalGateOverlay" class="is-hidden">
     <div class="approval-gate-card">
@@ -368,9 +336,9 @@
         <h2 style="margin:0; color:#0f172a; font-size:25px;">Gajanan Sales</h2>
         <p style="margin:5px 0 0; color:#64748b; font-size:13px;">Daily Cashbook & Main Branch Transfer</p>
       </div>
-      <label> Select Branch (Select Branch)</label>
+      <label> select Branch (Select Branch)</label>
       <select id="loginBranch">
-        <option value="">-- Select Branch --</option>
+        <option value="">-- select Branch --</option>
         <option value="Main Branch">Main Branch</option>
         <option value="Post Road">Post Road</option>
         <option value="Tembhurni">Tembhurni</option>
@@ -414,7 +382,6 @@
         <button type="button" class="btn-quick" onclick="setQuickDate('yesterday')">Yesterday</button>
         <span id="topFormattedDatePill" class="formatted-date-pill"></span>
       </div>
-      <button type="button" id="showMorningBtn" class="btn btn-amber btn-sm is-hidden" onclick="openShowMorningModal()">Show Morning</button>
     </div>
 
     <div id="dashboardApprovalArea" style="padding: 0 16px;"></div>
@@ -454,64 +421,6 @@
             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
               <button type="button" id="reqPastEditBtn" class="btn btn-amber btn-sm" onclick="onPastEditButtonClick()">Edit</button>
               <span id="pastEditMsg" class="past-edit-status-msg"></span>
-            </div>
-          </div>
-
-          <!-- MORNING VERIFY OPENING CASH PANEL -->
-          <div id="morningVerifyPanel" class="morning-verify-card is-hidden">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-              <div>
-                <span style="background:#fef3c7; color:#92400e; font-size:10.5px; font-weight:800; padding:3px 9px; border-radius:999px;">MORNING VERIFICATION</span>
-                <h3 style="margin:6px 0 0; font-size:17px; color:#0f172a;">Verify Opening Cash — <span id="morningBranchTitle"></span></h3>
-              </div>
-              <div style="text-align:right;">
-                <div style="font-size:11px; color:#64748b; font-weight:700;">Expected (Ratrichi) Cash</div>
-                <div style="font-size:19px; font-weight:900; color:#0f172a;" id="morningRefTotal">₹ 0</div>
-              </div>
-            </div>
-
-            <div class="morning-grid">
-              <div>
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Note</th>
-                      <th style="text-align:center;">Ratrichya Nota (Ref)</th>
-                      <th style="text-align:center;">Sakali Mojlelya</th>
-                      <th class="num">Amount</th>
-                    </tr>
-                  </thead>
-                  <tbody id="morningDenomRows"></tbody>
-                  <tfoot>
-                    <tr style="background:#f8fafc; font-weight:800; border-top:2px solid #cbd5e1;">
-                      <td colspan="3">Mojleli Cash (Counted)</td>
-                      <td class="num" style="color:var(--green); font-size:14px;" id="morningCountedTotal">₹ 0</td>
-                    </tr>
-                  </tfoot>
-                </table>
-                <div id="morningDiffBanner" style="margin-top:10px; padding:10px 12px; border-radius:8px; font-size:12.5px; font-weight:700; display:flex; justify-content:space-between; align-items:center;">
-                  <span id="morningDiffText">Farak: ₹ 0 (OK)</span>
-                </div>
-                <button type="button" id="saveMorningBtn" class="btn btn-amber" style="margin-top:10px; padding:11px;" onclick="saveMorningOpening()">Save Morning Opening Cash</button>
-              </div>
-
-              <div id="morningKharchWrap" class="card is-hidden" style="margin:0; border:1.5px solid #fca5a5; background:#fef2f2;">
-                <div style="font-weight:800; font-size:13.5px; color:#991b1b; margin-bottom:6px;">
-                  काही खर्च Entry असेल तर करा :
-                </div>
-                <p style="font-size:11.5px; color:#7f1d1d; margin:0 0 10px;">
-                  Diff 0 झाल्यावर Save Morning Opening Cash करा.
-                </p>
-                <div style="display:grid; grid-template-columns:1fr 1.3fr auto; gap:6px; margin-bottom:8px;">
-                  <input type="number" id="mKharchAmount" inputmode="decimal" placeholder="Amount" style="margin:0;" />
-                  <input type="text" id="mKharchDetails" list="particularsList" placeholder="खर्च कारण" style="margin:0;" onkeydown="if(event.key==='Enter'){event.preventDefault();submitMorningKharch();}" />
-                  <button type="button" class="btn btn-red btn-sm" onclick="submitMorningKharch()">+</button>
-                </div>
-                <table>
-                  <thead><tr><th class="num">Amount</th><th>Particulars</th><th style="width:28px;"></th></tr></thead>
-                  <tbody id="mKharchTableBody"></tbody>
-                </table>
-              </div>
             </div>
           </div>
 
@@ -819,10 +728,9 @@
     let currentUser = null, todayStr = "", dayEntries = [], ledgerMap = {};
     let closingSavedFlag = false, trfSentFlag = false, isCurrentDateToday = true, canEditPastApproved = false;
     let currentRunningBalance = 0, currentTrfOutTotal = 0;
-    let currentMorningVerified = false, currentRefOpeningCash = 0, currentRefOpeningDenom = {}, currentMorningDenom = {};
     let dayCache = {};
     let approvedExtraBranches = [];
-    let sessionApprovedBranches = new Set(); // Keeps approval alive across date changes until logout
+    let sessionApprovedBranches = new Set();
     let pendingBranchRequests = [];
     let approvalPollTimer = null;
     let refreshDebounceTimer = null;
@@ -958,7 +866,7 @@
       const btn = document.getElementById("loginSubmitBtn");
       const msgEl = document.getElementById("loginMsg");
       msgEl.innerText = "";
-      if (!selectedBranch) { msgEl.innerText = "Please Select Branch."; return; }
+      if (!selectedBranch) { msgEl.innerText = "please select branch ."; return; }
       if (!username || !pin) { msgEl.innerText = "Username aani PIN taka."; return; }
       isLoggingIn = true; btn.disabled = true; btn.innerText = "Logging in...";
       showModalLoader("Logging in...");
@@ -1037,7 +945,6 @@
       }
       updateApprovedDotsUI();
 
-      // If approved once in this login session, do NOT ask again even on Yesterday/date change
       if (isPowerUser() || sessionApprovedBranches.has(branch) || approvedExtraBranches.includes(branch)) {
         gate.classList.add("is-hidden");
         stopApprovalPolling();
@@ -1137,130 +1044,6 @@
       document.getElementById(id).classList.add("active"); if (btn) btn.classList.add("active");
     }
 
-    function openShowMorningModal() {
-      const branch = document.getElementById("branchSelect").value;
-      const date = document.getElementById("dateSelect").value || getIstTodayStr();
-      document.getElementById("showMorningDateLabel").innerText = `${branch} • Date: ${formatDisplayDate(date)}`;
-      const denomObj = Object.keys(currentMorningDenom || {}).length ? currentMorningDenom : currentRefOpeningDenom;
-      let total = 0;
-      document.getElementById("showMorningModalRows").innerHTML = NOTES.map(n => {
-        const q = Number(denomObj[n]) || 0;
-        const val = q * n; total += val;
-        return `<tr><td><strong>₹ ${n}</strong></td><td style="text-align:center;">${q}</td><td class="num">₹ ${fmtNum(val)}</td></tr>`;
-      }).join("");
-      document.getElementById("showMorningModalTotal").innerText = `₹ ${fmtNum(total)}`;
-      document.getElementById("showMorningModalOverlay").classList.remove("is-hidden");
-    }
-    function closeShowMorningModal() {
-      document.getElementById("showMorningModalOverlay").classList.add("is-hidden");
-    }
-
-    function renderMorningPanel(branch) {
-      document.getElementById("morningBranchTitle").innerText = branch;
-      document.getElementById("morningRefTotal").innerText = `₹ ${fmtNum(currentRefOpeningCash)}`;
-      document.getElementById("morningDenomRows").innerHTML = NOTES.map(n => {
-        const refQ = Number(currentRefOpeningDenom[n]) || 0;
-        return `<tr>
-          <td><strong>₹ ${n}</strong></td>
-          <td style="text-align:center; color:#475569; font-weight:700;">${refQ}</td>
-          <td><input type="number" inputmode="numeric" class="denom-input" id="m_open_${n}" value="${refQ || ''}" oninput="recalcMorningVerify()" placeholder="0" /></td>
-          <td class="num" id="m_open_val_${n}">${fmtNum(refQ * n)}</td>
-        </tr>`;
-      }).join("");
-      renderMorningKharchTable();
-      recalcMorningVerify();
-    }
-
-    function renderMorningKharchTable() {
-      const kharchList = dayEntries.filter(e => e.type === "खर्च" && !isTransferParticular(e.details));
-      document.getElementById("mKharchTableBody").innerHTML = kharchList.length ? kharchList.map(e =>
-        `<tr><td class="num">${fmtNum(e.amount)}</td><td><strong>${e.details}</strong></td><td><button type="button" class="btn btn-red btn-sm" style="padding:2px 6px;" onclick="deleteMorningKharch('${e.id}')">×</button></td></tr>`
-      ).join("") : `<tr><td colspan="3" style="text-align:center; color:#94a3b8; padding:8px;">खर्च नाही</td></tr>`;
-    }
-
-    function recalcMorningVerify() {
-      let counted = 0;
-      NOTES.forEach(n => {
-        const qty = Number(document.getElementById(`m_open_${n}`).value) || 0;
-        const val = qty * n; counted += val;
-        document.getElementById(`m_open_val_${n}`).innerText = fmtNum(val);
-      });
-      let todayKharch = 0;
-      dayEntries.forEach(e => {
-        if (!isTransferParticular(e.details) && e.type === "खर्च") todayKharch += Number(e.amount) || 0;
-      });
-      document.getElementById("morningCountedTotal").innerText = `₹ ${fmtNum(counted)}`;
-      const expectedAfterKharch = currentRefOpeningCash - todayKharch;
-      const diff = counted - expectedAfterKharch;
-      const banner = document.getElementById("morningDiffBanner");
-      const textEl = document.getElementById("morningDiffText");
-      const kharchWrap = document.getElementById("morningKharchWrap");
-      const saveBtn = document.getElementById("saveMorningBtn");
-
-      if (diff === 0) {
-        banner.style.background = "#ecfdf5"; banner.style.color = "#065f46"; banner.style.border = "1px solid #a7f3d0";
-        textEl.innerText = `फरक: ₹ 0 (OK — रात्रीची cash match झाली)`;
-        kharchWrap.classList.add("is-hidden");
-        saveBtn.disabled = false;
-      } else {
-        banner.style.background = "#fef2f2"; banner.style.color = "#991b1b"; banner.style.border = "1px solid #fecaca";
-        const lbl = diff < 0 ? "कमी" : "जास्त";
-        textEl.innerText = `फरक: ₹ ${fmtNum(Math.abs(diff))} (${lbl}) — खर्च मध्ये entry टाका!`;
-        kharchWrap.classList.remove("is-hidden");
-        saveBtn.disabled = true;
-      }
-      return { counted, diff, expectedAfterKharch };
-    }
-
-    async function submitMorningKharch() {
-      const branch = document.getElementById("branchSelect").value;
-      const date = document.getElementById("dateSelect").value || getIstTodayStr();
-      const detEl = document.getElementById("mKharchDetails");
-      const amtEl = document.getElementById("mKharchAmount");
-      const details = detEl.value.trim().toUpperCase();
-      const amount = Number(amtEl.value);
-      if (!details || !amount) return alert("खर्च कारण आणि रक्कम टाका.");
-      const tempId = "RM" + Date.now();
-      const nowTime = new Date().toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" });
-      dayEntries.push({ id: tempId, type: "खर्च", details, amount, timeStr: nowTime, enteredBy: currentUser.username });
-      detEl.value = ""; amtEl.value = "";
-      renderMorningKharchTable();
-      recalcMorningVerify();
-      startBgSync("Saving खर्च...");
-      try {
-        await api({ action: "addEntry", id: tempId, branch, date, type: "खर्च", details, amount, timeStr: nowTime, enteredBy: currentUser.username, canEditPast: true });
-      } finally { stopBgSync(); }
-    }
-
-    async function deleteMorningKharch(id) {
-      if (!confirm("Delete entry?")) return;
-      dayEntries = dayEntries.filter(e => String(e.id) !== String(id));
-      renderMorningKharchTable();
-      recalcMorningVerify();
-      api({ action: "deleteEntry", id }).catch(() => {});
-    }
-
-    async function saveMorningOpening() {
-      const calc = recalcMorningVerify();
-      if (calc.diff !== 0) { alert("कृपया आधी खर्च entry टाकून फरक 0 करा."); return; }
-      const branch = document.getElementById("branchSelect").value;
-      const date = document.getElementById("dateSelect").value || getIstTodayStr();
-      const morningDenom = {};
-      NOTES.forEach(n => { morningDenom[n] = Number(document.getElementById(`m_open_${n}`).value) || 0; });
-      showModalLoader("Saving Morning Opening Cash...");
-      try {
-        const res = await api({
-          action: "saveMorningOpening", date, branch,
-          morningCash: currentRefOpeningCash, morningDenom, updatedBy: currentUser.username
-        });
-        if (res && res.status === "ok") {
-          currentMorningVerified = true;
-          currentMorningDenom = morningDenom;
-          loadBranchDay(true);
-        } else alert("Error saving morning cash.");
-      } finally { hideModalLoader(); }
-    }
-
     function applyBranchDayData(res, branch, date) {
       if (!res || res.status !== "ok") return;
       todayStr = res.todayStr || getIstTodayStr();
@@ -1276,23 +1059,11 @@
 
       const daily = res.daily || {};
       currentRunningBalance = Number(daily.runningBalance) || 0;
-      currentRefOpeningCash = Number(daily.refOpeningCash) || currentRunningBalance;
-      currentRefOpeningDenom = daily.refOpeningDenom || {};
-      currentMorningDenom = daily.morningDenom || {};
-      currentMorningVerified = Boolean(daily.morningVerified);
 
       approvedExtraBranches = Array.isArray(res.approvedExtraBranches) ? res.approvedExtraBranches : [];
       pendingBranchRequests = Array.isArray(res.pendingBranchRequests) ? res.pendingBranchRequests : [];
       const branchAllowed = updateStaffApprovalGateUI(branch, date);
       const isEditable = (isPowerUser() || branchAllowed) && (isCurrentDateToday || canEditPastApproved);
-
-      // Show "Show Morning" button after morning cash is verified (or on past days)
-      document.getElementById("showMorningBtn").classList.toggle("is-hidden", !currentMorningVerified);
-
-      const showMorningPanel = isCurrentDateToday && !currentMorningVerified && (isPowerUser() || branchAllowed);
-      document.getElementById("morningVerifyPanel").classList.toggle("is-hidden", !showMorningPanel);
-      document.getElementById("dailySummaryAndWorkspace").classList.toggle("is-hidden", showMorningPanel);
-      if (showMorningPanel) renderMorningPanel(branch);
 
       const showMainSummary = (branch === "Main Branch" && isPowerUser());
       document.getElementById("mainBranchKpiStrip").classList.toggle("is-hidden", !showMainSummary);
@@ -1747,7 +1518,6 @@
       } finally { stopBgSync(); }
     }
 
-    // Pairs each user's LOGIN with their subsequent LOGOUT on ONE SINGLE LINE
     function renderPairedLoginHistory(logs) {
       const wrap = document.getElementById("loginHistoryList");
       if (!wrap) return;
@@ -1755,9 +1525,8 @@
         wrap.innerHTML = `<div style="padding:16px; text-align:center; color:#94a3b8;">No login/logout history</div>`;
         return;
       }
-      // logs come newest-first; reverse to chronological to pair IN -> OUT
       const chronological = [...logs].reverse();
-      const openSessions = {}; // key: username__branch -> session object
+      const openSessions = {};
       const pairedSessions = [];
 
       chronological.forEach(l => {
@@ -1767,9 +1536,7 @@
         const isLogin = String(l.eventType || "").toUpperCase() === "LOGIN";
 
         if (isLogin) {
-          if (openSessions[key]) {
-            pairedSessions.push(openSessions[key]); // push previous unclosed session
-          }
+          if (openSessions[key]) pairedSessions.push(openSessions[key]);
           openSessions[key] = {
             name: (l.fullName || l.username || "").toUpperCase(),
             branch: b,
@@ -1793,7 +1560,7 @@
       });
 
       Object.values(openSessions).forEach(s => pairedSessions.push(s));
-      pairedSessions.reverse(); // newest sessions on top
+      pairedSessions.reverse();
 
       wrap.innerHTML = pairedSessions.map(s => `
         <div class="log-line-item">
