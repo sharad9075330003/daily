@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Gajanan Sales - Daily Cashbook</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <style>
     :root {
       --primary: #0f172a;
@@ -336,9 +337,9 @@
         <h2 style="margin:0; color:#0f172a; font-size:25px;">Gajanan Sales</h2>
         <p style="margin:5px 0 0; color:#64748b; font-size:13px;">Daily Cashbook & Main Branch Transfer</p>
       </div>
-      <label> select Branch (Select Branch)</label>
+      <label> SELECT BRANCH(Select Branch)</label>
       <select id="loginBranch">
-        <option value="">-- select Branch --</option>
+        <option value="">-- SELECT BRANCH --</option>
         <option value="Main Branch">Main Branch</option>
         <option value="Post Road">Post Road</option>
         <option value="Tembhurni">Tembhurni</option>
@@ -528,6 +529,7 @@
                 </table>
                 <div style="display:grid; grid-template-columns:1fr; gap:8px; margin-top:12px;">
                   <button type="button" id="saveClosingBtn" class="btn btn-primary" onclick="saveClosingData()">Save Closing</button>
+                  <button type="button" id="downloadClosingJpgBtn" class="btn btn-amber is-hidden" onclick="downloadClosingJpg()">Download Closing JPG</button>
                   <button type="button" id="openTrfModalBtn" class="btn btn-green is-hidden" onclick="openTrfModal()">TRF TO MAIN BRANCH</button>
                 </div>
               </div>
@@ -718,6 +720,9 @@
     </nav>
   </div>
 
+  <!-- Offscreen JPG Capture Container -->
+  <div id="closingJpgCapture" style="position:fixed; left:-9999px; top:0; width:960px; background:#ffffff; color:#0f172a; font-family:'Segoe UI', system-ui, sans-serif;"></div>
+
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbwdLsoxjmf0uhk1i802Jdse4lGeRxJutl-R5VcZRBfbP6FW2Ua3r61UCa80swMidSR5Jg/exec";
     const NOTES = [500, 200, 100, 50, 20, 10];
@@ -866,7 +871,7 @@
       const btn = document.getElementById("loginSubmitBtn");
       const msgEl = document.getElementById("loginMsg");
       msgEl.innerText = "";
-      if (!selectedBranch) { msgEl.innerText = "please select branch ."; return; }
+      if (!selectedBranch) { msgEl.innerText = "PLEASE SELECT BRANCH."; return; }
       if (!username || !pin) { msgEl.innerText = "Username aani PIN taka."; return; }
       isLoggingIn = true; btn.disabled = true; btn.innerText = "Logging in...";
       showModalLoader("Logging in...");
@@ -1068,7 +1073,11 @@
       const showMainSummary = (branch === "Main Branch" && isPowerUser());
       document.getElementById("mainBranchKpiStrip").classList.toggle("is-hidden", !showMainSummary);
       document.getElementById("mainBranchTablesSide").classList.toggle("is-hidden", !showMainSummary);
-      if (showMainSummary) renderMainBranchSummary(date, res.allBranchesSummary || {}, res.transfers || []);
+      if (showMainSummary) {
+        window.__lastAllBranchesSummary = res.allBranchesSummary || {};
+        window.__lastTransfers = res.transfers || [];
+        renderMainBranchSummary(date, res.allBranchesSummary || {}, res.transfers || []);
+      }
 
       renderDashboardApprovals(res.allPendingBranchRequests || []);
 
@@ -1366,10 +1375,12 @@
     function updateActionButtons(isEditable) {
       const saveBtn = document.getElementById("saveClosingBtn");
       const trfBtn = document.getElementById("openTrfModalBtn");
+      const jpgBtn = document.getElementById("downloadClosingJpgBtn");
       const branch = document.getElementById("branchSelect").value;
       saveBtn.disabled = !isEditable || closingSavedFlag;
       saveBtn.innerText = closingSavedFlag ? "Closing Saved ✓" : "Save Closing";
       saveBtn.className = closingSavedFlag ? "btn btn-saved" : "btn btn-primary";
+      if (jpgBtn) jpgBtn.classList.toggle("is-hidden", !closingSavedFlag);
       if (branch !== "Main Branch" && closingSavedFlag && !trfSentFlag && isEditable) trfBtn.classList.remove("is-hidden");
       else trfBtn.classList.add("is-hidden");
     }
@@ -1435,8 +1446,11 @@
           totalJama: calc.totalJama, totalKharch: calc.totalKharch, closingBalance: calc.closing,
           remainingCash: calc.totNotesCash, diff: 0, totalDenom, remDenom: totalDenom, updatedBy: currentUser.username
         });
-        if (res.status === "ok") { closingSavedFlag = true; updateActionButtons(true); }
-        else alert("Error saving closing.");
+        if (res.status === "ok") {
+          closingSavedFlag = true;
+          updateActionButtons(true);
+          await downloadClosingJpg();
+        } else alert("Error saving closing.");
       } finally { hideModalLoader(); }
     }
 
@@ -1617,6 +1631,247 @@
       } catch (e) { msgEl.innerText = "Network error while creating user."; }
       finally { hideModalLoader(); }
     }
+
+    async function downloadClosingJpg() {
+      if (typeof html2canvas === "undefined") {
+        alert("JPG library load jhali nahi.");
+        return;
+      }
+      const branch = document.getElementById("branchSelect").value || "Main Branch";
+      const date = document.getElementById("dateSelect").value || getIstTodayStr();
+      const calc = recalcAllClosing();
+      const savedBy = (currentUser && (currentUser.fullName || currentUser.username)) || "";
+
+      const jamaList = dayEntries.filter(e => e.type === "जमा" && !isTransferParticular(e.details));
+      const kharchList = dayEntries.filter(e => e.type === "खर्च" && !isTransferParticular(e.details));
+
+      const jamaRowsHtml = jamaList.length
+        ? jamaList.map(e => `<tr>
+            <td style="padding:7px 10px; border:1px solid #e2e8f0; color:#0f172a; font-size:12.5px; word-break:break-word;">${e.details}</td>
+            <td style="padding:7px 10px; border:1px solid #e2e8f0; text-align:right; font-weight:800; color:#0f172a; font-size:12.5px; white-space:nowrap;">₹ ${fmtNum(e.amount)}</td>
+          </tr>`).join("")
+        : `<tr><td colspan="2" style="padding:12px; border:1px solid #e2e8f0; text-align:center; color:#94a3b8; font-size:12.5px;">जमा नोंद नाही</td></tr>`;
+
+      const kharchRowsHtml = kharchList.length
+        ? kharchList.map(e => `<tr>
+            <td style="padding:7px 10px; border:1px solid #e2e8f0; color:#0f172a; font-size:12.5px; word-break:break-word;">${e.details}</td>
+            <td style="padding:7px 10px; border:1px solid #e2e8f0; text-align:right; font-weight:800; color:#0f172a; font-size:12.5px; white-space:nowrap;">₹ ${fmtNum(e.amount)}</td>
+          </tr>`).join("")
+        : `<tr><td colspan="2" style="padding:12px; border:1px solid #e2e8f0; text-align:center; color:#94a3b8; font-size:12.5px;">खर्च नोंद नाही</td></tr>`;
+
+      const noteRowsHtml = NOTES.map(n => {
+        const qty = Number(document.getElementById(`tot_${n}`).value) || 0;
+        return `<tr>
+          <td style="padding:7px 10px; border:1px solid #e2e8f0; font-weight:800; font-size:12.5px;">₹ ${n}</td>
+          <td style="padding:7px 10px; border:1px solid #e2e8f0; text-align:center; font-size:12.5px;">${qty}</td>
+          <td style="padding:7px 10px; border:1px solid #e2e8f0; text-align:right; font-weight:800; font-size:12.5px;">₹ ${fmtNum(qty * n)}</td>
+        </tr>`;
+      }).join("");
+
+      let mainExtraHtml = "";
+      if (branch === "Main Branch" && isPowerUser()) {
+        const allSum = window.__lastAllBranchesSummary || {};
+        const trfs = (window.__lastTransfers || []).filter(t => t.date === date);
+
+        const branchRows = ALL_BRANCHES.map(b => {
+          const s = allSum[b] || {};
+          const trfForB = trfs
+            .filter(t => t.fromBranch === b && String(t.status || "").toLowerCase() !== "rejected")
+            .reduce((acc, item) => acc + (Number(item.amount) || 0), 0);
+          const opening = Number(s.runningBalance) || 0;
+          const jama = Number(s.totalJama) || 0;
+          const kharch = Number(s.totalKharch) || 0;
+          const closing = Number(s.closingBalance) || (opening + jama - kharch - trfForB);
+          return `<tr>
+            <td style="padding:7px 10px; border:1px solid #e2e8f0; font-weight:800; font-size:12.5px;">${b}</td>
+            <td style="padding:7px 10px; border:1px solid #e2e8f0; text-align:right; font-size:12.5px;">₹ ${fmtNum(opening)}</td>
+            <td style="padding:7px 10px; border:1px solid #e2e8f0; text-align:right; color:#2563eb; font-weight:700; font-size:12.5px;">₹ ${fmtNum(jama)}</td>
+            <td style="padding:7px 10px; border:1px solid #e2e8f0; text-align:right; color:#dc2626; font-weight:700; font-size:12.5px;">₹ ${fmtNum(kharch)}</td>
+            <td style="padding:7px 10px; border:1px solid #e2e8f0; text-align:right; color:#d97706; font-weight:700; font-size:12.5px;">₹ ${fmtNum(trfForB)}</td>
+            <td style="padding:7px 10px; border:1px solid #e2e8f0; text-align:right; color:#059669; font-weight:800; font-size:12.5px;">₹ ${fmtNum(closing)}</td>
+          </tr>`;
+        }).join("");
+
+        const postVerDenom = {}, tembVerDenom = {};
+        trfs.forEach(t => {
+          if (String(t.status || "").toLowerCase() !== "verified") return;
+          const d = t.denom || {};
+          if (t.fromBranch === "Post Road") NOTES.forEach(n => { postVerDenom[n] = (postVerDenom[n] || 0) + (Number(d[n]) || 0); });
+          else if (t.fromBranch === "Tembhurni") NOTES.forEach(n => { tembVerDenom[n] = (tembVerDenom[n] || 0) + (Number(d[n]) || 0); });
+        });
+        const dMain = getBranchDenom(allSum, "Main Branch");
+        let grandTotal = 0;
+        const combRows = NOTES.map(n => {
+          const qM = Number(dMain[n]) || 0;
+          const qP = Number(postVerDenom[n]) || 0;
+          const qT = Number(tembVerDenom[n]) || 0;
+          const tq = qM + qP + qT;
+          const tv = tq * n;
+          grandTotal += tv;
+          return `<tr>
+            <td style="padding:7px 10px; border:1px solid #e2e8f0; font-weight:800; font-size:12.5px;">₹ ${n}</td>
+            <td style="padding:7px 10px; border:1px solid #e2e8f0; text-align:center; font-size:12.5px;">${qM}</td>
+            <td style="padding:7px 10px; border:1px solid #e2e8f0; text-align:center; font-size:12.5px;">${qP}</td>
+            <td style="padding:7px 10px; border:1px solid #e2e8f0; text-align:center; font-size:12.5px;">${qT}</td>
+            <td style="padding:7px 10px; border:1px solid #e2e8f0; text-align:center; font-weight:800; font-size:12.5px;">${tq}</td>
+            <td style="padding:7px 10px; border:1px solid #e2e8f0; text-align:right; font-weight:800; font-size:12.5px;">₹ ${fmtNum(tv)}</td>
+          </tr>`;
+        }).join("");
+
+        mainExtraHtml = `
+          <div style="margin-top:16px;">
+            <div style="border-left:5px solid #2563eb; background:#f8fafc; padding:8px 12px; font-weight:900; font-size:14px; color:#0f172a; margin-bottom:8px;">
+              Branch Closing & Transfer Summary — Date: ${formatDisplayDate(date)}
+            </div>
+            <table style="width:100%; border-collapse:collapse;">
+              <thead>
+                <tr style="background:#f1f5f9;">
+                  <th style="padding:7px 10px; border:1px solid #e2e8f0; text-align:left; font-size:11px; color:#475569;">BRANCH</th>
+                  <th style="padding:7px 10px; border:1px solid #e2e8f0; text-align:right; font-size:11px; color:#475569;">OPENING</th>
+                  <th style="padding:7px 10px; border:1px solid #e2e8f0; text-align:right; font-size:11px; color:#475569;">एकूण जमा</th>
+                  <th style="padding:7px 10px; border:1px solid #e2e8f0; text-align:right; font-size:11px; color:#475569;">एकूण खर्च</th>
+                  <th style="padding:7px 10px; border:1px solid #e2e8f0; text-align:right; font-size:11px; color:#475569;">TRF</th>
+                  <th style="padding:7px 10px; border:1px solid #e2e8f0; text-align:right; font-size:11px; color:#475569;">CLOSING</th>
+                </tr>
+              </thead>
+              <tbody>${branchRows}</tbody>
+            </table>
+          </div>
+
+          <div style="margin-top:16px;">
+            <div style="border-left:5px solid #059669; background:#ecfdf5; padding:8px 12px; font-weight:900; font-size:13.5px; color:#065f46; margin-bottom:8px;">
+              All Branches Combined Notes (Main + Verified TRF: Post Road & Tembhurni)
+            </div>
+            <table style="width:100%; border-collapse:collapse;">
+              <thead>
+                <tr style="background:#f1f5f9;">
+                  <th style="padding:7px 10px; border:1px solid #e2e8f0; text-align:left; font-size:11px; color:#475569;">NOTE</th>
+                  <th style="padding:7px 10px; border:1px solid #e2e8f0; text-align:center; font-size:11px; color:#475569;">MAIN</th>
+                  <th style="padding:7px 10px; border:1px solid #e2e8f0; text-align:center; font-size:11px; color:#475569;">POST ROAD (TRF)</th>
+                  <th style="padding:7px 10px; border:1px solid #e2e8f0; text-align:center; font-size:11px; color:#475569;">TEMBHURNI (TRF)</th>
+                  <th style="padding:7px 10px; border:1px solid #e2e8f0; text-align:center; font-size:11px; color:#475569;">TOTAL QTY</th>
+                  <th style="padding:7px 10px; border:1px solid #e2e8f0; text-align:right; font-size:11px; color:#475569;">TOTAL ₹</th>
+                </tr>
+              </thead>
+              <tbody>${combRows}</tbody>
+              <tfoot>
+                <tr style="background:#ecfdf5;">
+                  <td colspan="5" style="padding:8px 10px; border:1px solid #a7f3d0; font-weight:900; font-size:13px; color:#0f172a;">Grand Total Combined Cash</td>
+                  <td style="padding:8px 10px; border:1px solid #a7f3d0; text-align:right; font-weight:900; font-size:14px; color:#059669;">₹ ${fmtNum(grandTotal)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        `;
+      }
+
+      const box = document.getElementById("closingJpgCapture");
+      box.innerHTML = `
+        <div style="border:2px solid #0f172a; border-radius:16px; overflow:hidden; background:#ffffff;">
+          <div style="background:linear-gradient(90deg, #0f172a 0%, #1e3a8a 100%); color:#ffffff; padding:18px 22px; display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <div style="font-size:21px; font-weight:900; letter-spacing:0.4px;">GAJANAN SALES — ${branch.toUpperCase()}</div>
+              <div style="font-size:13px; color:#dbeafe; margin-top:4px;">Daily Closing Report • Date: ${formatDisplayDate(date)}</div>
+            </div>
+            <div style="font-size:13px; color:#e2e8f0; font-weight:600;">Saved By: <span style="color:#ffffff; font-weight:800;">${savedBy}</span></div>
+          </div>
+
+          <div style="padding:18px 20px;">
+            <div style="display:grid; grid-template-columns:repeat(6, 1fr); gap:10px; margin-bottom:16px;">
+              <div style="border:1.5px solid #cbd5e1; background:#f8fafc; border-radius:10px; padding:10px 8px; text-align:center;">
+                <div style="font-size:10.5px; font-weight:800; color:#475569;">OPENING</div>
+                <div style="font-size:15px; font-weight:900; color:#0f172a; margin-top:4px;">₹ ${fmtNum(calc.running)}</div>
+              </div>
+              <div style="border:1.5px solid #bfdbfe; background:#eff6ff; border-radius:10px; padding:10px 8px; text-align:center;">
+                <div style="font-size:10.5px; font-weight:800; color:#1e40af;">JAMA</div>
+                <div style="font-size:15px; font-weight:900; color:#2563eb; margin-top:4px;">₹ ${fmtNum(calc.totalJama)}</div>
+              </div>
+              <div style="border:1.5px solid #fecaca; background:#fef2f2; border-radius:10px; padding:10px 8px; text-align:center;">
+                <div style="font-size:10.5px; font-weight:800; color:#991b1b;">KHARCH</div>
+                <div style="font-size:15px; font-weight:900; color:#dc2626; margin-top:4px;">₹ ${fmtNum(calc.totalKharch)}</div>
+              </div>
+              <div style="border:1.5px solid #fde68a; background:#fffbeb; border-radius:10px; padding:10px 8px; text-align:center;">
+                <div style="font-size:10.5px; font-weight:800; color:#92400e;">TRF TO MAIN</div>
+                <div style="font-size:15px; font-weight:900; color:#d97706; margin-top:4px;">₹ ${fmtNum(currentTrfOutTotal)}</div>
+              </div>
+              <div style="border:1.5px solid #c7d2fe; background:#eef2ff; border-radius:10px; padding:10px 8px; text-align:center;">
+                <div style="font-size:10.5px; font-weight:800; color:#3730a3;">CLOSING</div>
+                <div style="font-size:15px; font-weight:900; color:#3730a3; margin-top:4px;">₹ ${fmtNum(calc.closing)}</div>
+              </div>
+              <div style="border:1.5px solid #a7f3d0; background:#ecfdf5; border-radius:10px; padding:10px 8px; text-align:center;">
+                <div style="font-size:10.5px; font-weight:800; color:#065f46;">NOTES CASH</div>
+                <div style="font-size:15px; font-weight:900; color:#059669; margin-top:4px;">₹ ${fmtNum(calc.totNotesCash)}</div>
+              </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:1.1fr 1.1fr 0.9fr; gap:12px; align-items:start;">
+              <div>
+                <div style="border-left:4px solid #2563eb; background:#eff6ff; padding:7px 10px; font-weight:900; font-size:13px; color:#1e40af; margin-bottom:4px;">Jama Entries</div>
+                <table style="width:100%; border-collapse:collapse;">
+                  <thead>
+                    <tr style="background:#f8fafc;">
+                      <th style="padding:6px 10px; border:1px solid #e2e8f0; text-align:left; font-size:10.5px; color:#475569;">PARTICULARS</th>
+                      <th style="padding:6px 10px; border:1px solid #e2e8f0; text-align:right; font-size:10.5px; color:#475569;">AMOUNT</th>
+                    </tr>
+                  </thead>
+                  <tbody>${jamaRowsHtml}</tbody>
+                </table>
+              </div>
+
+              <div>
+                <div style="border-left:4px solid #dc2626; background:#fef2f2; padding:7px 10px; font-weight:900; font-size:13px; color:#991b1b; margin-bottom:4px;">Kharch Entries</div>
+                <table style="width:100%; border-collapse:collapse;">
+                  <thead>
+                    <tr style="background:#f8fafc;">
+                      <th style="padding:6px 10px; border:1px solid #e2e8f0; text-align:left; font-size:10.5px; color:#475569;">PARTICULARS</th>
+                      <th style="padding:6px 10px; border:1px solid #e2e8f0; text-align:right; font-size:10.5px; color:#475569;">AMOUNT</th>
+                    </tr>
+                  </thead>
+                  <tbody>${kharchRowsHtml}</tbody>
+                </table>
+              </div>
+
+              <div>
+                <div style="border-left:4px solid #059669; background:#ecfdf5; padding:7px 10px; font-weight:900; font-size:13px; color:#065f46; margin-bottom:4px;">Notes Denomination</div>
+                <table style="width:100%; border-collapse:collapse;">
+                  <thead>
+                    <tr style="background:#f8fafc;">
+                      <th style="padding:6px 10px; border:1px solid #e2e8f0; text-align:left; font-size:10.5px; color:#475569;">NOTE</th>
+                      <th style="padding:6px 10px; border:1px solid #e2e8f0; text-align:center; font-size:10.5px; color:#475569;">QTY</th>
+                      <th style="padding:6px 10px; border:1px solid #e2e8f0; text-align:right; font-size:10.5px; color:#475569;">AMOUNT</th>
+                    </tr>
+                  </thead>
+                  <tbody>${noteRowsHtml}</tbody>
+                  <tfoot>
+                    <tr style="background:#ecfdf5;">
+                      <td colspan="2" style="padding:7px 10px; border:1px solid #a7f3d0; font-weight:900; font-size:12.5px;">Total</td>
+                      <td style="padding:7px 10px; border:1px solid #a7f3d0; text-align:right; font-weight:900; font-size:13px; color:#059669;">₹ ${fmtNum(calc.totNotesCash)}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+
+            ${mainExtraHtml}
+          </div>
+        </div>
+      `;
+
+      showModalLoader("Downloading JPG...");
+      try {
+        const canvas = await html2canvas(box, { scale: 2, backgroundColor: "#ffffff" });
+        const imgData = canvas.toDataURL("image/jpeg", 0.92);
+        const a = document.createElement("a");
+        a.href = imgData;
+        a.download = `GajananSales_${branch.replace(/\s+/g, "_")}_${date}.jpg`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      } finally {
+        hideModalLoader();
+      }
+    }
   </script>
 </body>
 </html>
+```[cite: 8, 9, 10, 11]
