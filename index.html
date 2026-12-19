@@ -368,9 +368,9 @@
         <h2 style="margin:0; color:#0f172a; font-size:25px;">Gajanan Sales</h2>
         <p style="margin:5px 0 0; color:#64748b; font-size:13px;">Daily Cashbook & Main Branch Transfer</p>
       </div>
-      <label>Branch Nivda (Select Branch)</label>
+      <label> Select Branch (Select Branch)</label>
       <select id="loginBranch">
-        <option value="">-- Branch Nivda --</option>
+        <option value="">-- Select Branch --</option>
         <option value="Main Branch">Main Branch</option>
         <option value="Post Road">Post Road</option>
         <option value="Tembhurni">Tembhurni</option>
@@ -958,7 +958,7 @@
       const btn = document.getElementById("loginSubmitBtn");
       const msgEl = document.getElementById("loginMsg");
       msgEl.innerText = "";
-      if (!selectedBranch) { msgEl.innerText = "Krupaya aadhi Branch nivda."; return; }
+      if (!selectedBranch) { msgEl.innerText = "Please Select Branch."; return; }
       if (!username || !pin) { msgEl.innerText = "Username aani PIN taka."; return; }
       isLoggingIn = true; btn.disabled = true; btn.innerText = "Logging in...";
       showModalLoader("Logging in...");
