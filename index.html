@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>GS Daily</title>
-  <link rel="icon" type="image/jpeg" href="logo.png.png" />
+  <title>Gajanan Sales - Daily Cashbook</title>
+  <link rel="icon" type="image/png" href="logo.png" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <style>
     :root {
@@ -23,7 +23,7 @@
     body { padding-bottom: 72px; }
     .is-hidden { display: none !important; }
 
-    /* Sync Pill & Dots */
+    /* Sync Pill */
     #bgSyncPill {
       position: fixed; bottom: 64px; right: 14px; z-index: 95;
       background: rgba(15, 23, 42, 0.92); color: #e2e8f0; font-size: 11px; font-weight: 700;
@@ -35,6 +35,18 @@
       animation: pulseDot 0.9s infinite ease-in-out;
     }
     @keyframes pulseDot { 0%, 100% { transform: scale(0.8); opacity: 0.5; } 50% { transform: scale(1.2); opacity: 1; } }
+
+    /* Sticky Floating Diff Pill (always visible on scroll) */
+    #floatingDiffPill {
+      position: fixed; top: 68px; right: 14px; z-index: 96;
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 900;
+      box-shadow: 0 4px 14px rgba(15,23,42,0.18); display: inline-flex; align-items: center; gap: 6px;
+      border: 1.5px solid #a7f3d0; background: #ecfdf5; color: #065f46;
+      font-variant-numeric: tabular-nums;
+    }
+    #floatingDiffPill.is-bad {
+      border-color: #fecaca; background: #fef2f2; color: #991b1b;
+    }
 
     /* Overlays */
     #loadingOverlay, #trfModalOverlay {
@@ -156,12 +168,23 @@
     .kpi-card.diff-ok { border-top: 3px solid #059669; background: #ecfdf5; border-color: #a7f3d0; }
     .kpi-card.diff-bad { border-top: 3px solid #dc2626; background: #fef2f2; border-color: #fecaca; }
 
-    /* 3-Column Entry Workspace: Jama | Kharch | Notes Count */
+    /* 3-Column Entry Workspace: Equal Height Cards */
     .entry-workspace-3 {
       display: grid;
       grid-template-columns: 1.08fr 1.08fr 0.92fr;
       gap: 14px;
-      align-items: start;
+      align-items: stretch;
+    }
+    .entry-workspace-3 > .card {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+    .entry-workspace-3 .entry-scroll {
+      flex: 1;
+      min-height: 220px;
+      max-height: 360px;
+      overflow-y: auto;
     }
     @media (max-width: 1120px) {
       .entry-workspace-3 { grid-template-columns: 1fr 1fr; }
@@ -171,6 +194,25 @@
       .entry-workspace-3 { grid-template-columns: 1fr; }
       .notes-card-wrap { grid-column: span 1; }
     }
+
+    /* Daily Quote Strip */
+    .daily-quote-card {
+      margin-top: 12px;
+      background: linear-gradient(90deg, #eff6ff 0%, #f0fdf4 100%);
+      border: 1px solid #bfdbfe;
+      border-left: 4px solid #2563eb;
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 2px 5px rgba(15,23,42,0.03);
+    }
+    .daily-quote-label {
+      font-size: 10px; font-weight: 800; color: #1e40af; text-transform: uppercase;
+      background: #dbeafe; padding: 3px 8px; border-radius: 999px; white-space: nowrap;
+    }
+    .daily-quote-text { font-size: 13px; font-weight: 700; color: #0f172a; line-height: 1.4; }
 
     /* Admin 2-column summary below */
     .admin-summary-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; align-items: start; margin-top: 14px; }
@@ -216,7 +258,6 @@
     .num { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
     .time-tag { font-size: 10px; color: var(--text-muted); display: block; margin-top: 2px; }
     .note-chip { display: inline-block; background: #eff6ff; color: #1e40af; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 5px; margin-top: 3px; }
-    .entry-scroll { max-height: 360px; overflow-y: auto; }
 
     .tag-in { background: #dcfce7; color: #166534; font-weight: 800; font-size: 10.5px; padding: 2px 7px; border-radius: 6px; }
     .tag-out { background: #fee2e2; color: #991b1b; font-weight: 800; font-size: 10.5px; padding: 2px 7px; border-radius: 6px; }
@@ -268,6 +309,13 @@
   <div id="bgSyncPill" class="is-hidden">
     <span class="mini-dot"></span>
     <span id="bgSyncText">Syncing...</span>
+  </div>
+
+  <!-- Sticky Floating Diff Pill (always visible while scrolling) -->
+  <div id="floatingDiffPill" class="is-hidden">
+    <span>Diff:</span>
+    <span id="floatDiffVal">₹ 0</span>
+    <span id="floatDiffLbl" class="status-badge-pill status-ok">OK</span>
   </div>
 
   <!-- Transfer Modal -->
@@ -368,7 +416,7 @@
 
     <div class="container" id="mainWorkspace">
       <div id="tab-daily" class="section active">
-        <datalist id="particularsList"></datalist>
+        <datalist id="fixedParticularsList"></datalist>
 
         <!-- Admin/Manager Branch Switcher Cards -->
         <div class="branch-switch-row" id="branchSwitchCards">
@@ -396,7 +444,6 @@
         </div>
 
         <div id="branchNormalWorkspace">
-          <!-- Unified Top Summary Strip (Marathi Labels) -->
           <div id="dailySummaryAndWorkspace">
             <div class="kpi-grid-main">
               <div class="kpi-card slate">
@@ -432,7 +479,7 @@
               </div>
             </div>
 
-            <!-- 3-Column Side-by-Side Entry Workspace: जमा | खर्च | Notes Count -->
+            <!-- 3-Column Equal Height Entry Workspace: जमा | खर्च | Notes Count -->
             <div class="entry-workspace-3">
               <!-- 1. जमा -->
               <div class="card" style="margin-bottom:0;">
@@ -442,7 +489,7 @@
                 </div>
                 <div id="jamaEntryForm">
                   <div style="display:grid; grid-template-columns:1.4fr 1fr auto; gap:6px; margin-bottom:8px;">
-                    <input type="text" id="jamaDetails" list="particularsList" placeholder="तपशील / नाव" style="margin:0;" />
+                    <input type="text" id="jamaDetails" list="fixedParticularsList" placeholder="तपशील / नाव" style="margin:0;" />
                     <input type="number" id="jamaAmount" inputmode="decimal" placeholder="रक्कम" style="margin:0;" onkeydown="if(event.key==='Enter'){event.preventDefault();submitEntry('जमा');}" />
                     <button type="button" id="jamaAddBtn" class="btn btn-primary btn-sm" onclick="submitEntry('जमा')">+</button>
                   </div>
@@ -464,7 +511,7 @@
                 <div id="kharchEntryForm">
                   <div style="display:grid; grid-template-columns:1fr 1.4fr auto; gap:6px; margin-bottom:8px;">
                     <input type="number" id="kharchAmount" inputmode="decimal" placeholder="रक्कम" style="margin:0;" />
-                    <input type="text" id="kharchDetails" list="particularsList" placeholder="खर्च तपशील" style="margin:0;" onkeydown="if(event.key==='Enter'){event.preventDefault();submitEntry('खर्च');}" />
+                    <input type="text" id="kharchDetails" list="fixedParticularsList" placeholder="खर्च तपशील" style="margin:0;" onkeydown="if(event.key==='Enter'){event.preventDefault();submitEntry('खर्च');}" />
                     <button type="button" id="kharchAddBtn" class="btn btn-red btn-sm" onclick="submitEntry('खर्च')">+</button>
                   </div>
                 </div>
@@ -504,7 +551,7 @@
                   <button type="button" id="openTrfModalBtn" class="btn btn-green is-hidden" onclick="openTrfModal()">TRF TO MAIN BRANCH</button>
                 </div>
 
-                <!-- Last Closing Saved History (Tracks multiple saves in a day) -->
+                <!-- Last Closing Saved History -->
                 <div id="closingHistoryBox" class="closing-log-box is-hidden">
                   <div class="closing-log-title">
                     <span>Last Closing Saved</span>
@@ -513,6 +560,12 @@
                   <div id="closingHistoryList"></div>
                 </div>
               </div>
+            </div>
+
+            <!-- Daily Inspirational Quote for Salesmen -->
+            <div class="daily-quote-card">
+              <span class="daily-quote-label">आजचा विचार</span>
+              <span class="daily-quote-text" id="dailySalesQuote"></span>
             </div>
 
             <!-- Admin-only Branch Summary & Incoming Transfers -->
@@ -567,7 +620,7 @@
                 </div>
               </div>
 
-              <!-- Right column: 2x2 KPI Cards with TRF breakdown & Post Road / Tembhurni Closings -->
+              <!-- Right column: 2x2 KPI Cards -->
               <div>
                 <div id="mainBranchKpiStrip" class="kpi-grid-2x2 is-hidden">
                   <div class="kpi-card slate">
@@ -698,7 +751,45 @@
     const MARATHI_DAYS = ["रविवार", "सोमवार", "मंगळवार", "बुधवार", "गुरुवार", "शुक्रवार", "शनिवार"];
     const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-    let currentUser = null, todayStr = "", dayEntries = [], ledgerMap = {};
+    // Fixed 6 auto-suggest items (lightweight, zero dynamic bloat)
+    const FIXED_PARTICULARS = [
+      "PETROL",
+      "TEA / NASTA",
+      "OFFICE EXPENSE",
+      "SALARY / ADVANCE",
+      "BANK DEPOSIT",
+      "CASH COLLECTION"
+    ];
+    document.getElementById("fixedParticularsList").innerHTML = FIXED_PARTICULARS.map(k => `<option value="${k}">`).join("");
+
+    // Daily Inspirational Sales Quotes in Marathi
+    const DAILY_QUOTES = [
+      "ग्राहकाच्या चेहऱ्यावरचं हसू हीच आपल्या कामाची खरी पावती आहे.",
+      "आज केलेला छोटा प्रयत्न उद्याच्या मोठ्या विक्रीची पायाभरणी करतो.",
+      "प्रत्येक ग्राहक आपल्या दुकानात विश्वास घेऊन येतो; तो जपणे आपलं काम आहे.",
+      "गोड बोलणे आणि प्रामाणिक सेवा हेच यशाचे सर्वात मोठे भांडवल आहे.",
+      "अडचणींकडे नाही, तर संधींकडे पाहणाराच खरा सेल्समन असतो.",
+      "आजचे टार्गेट पूर्ण करण्यासाठी आजची प्रत्येक मिनिट मौल्यवान आहे.",
+      "चांगली सेवा एकदा दिली की तो ग्राहक आपल्याला दहा नवीन ग्राहक देतो.",
+      "विश्वास कमवायला वेळ लागतो, पण तोच विश्वास आपल्याला नंबर वन बनवतो.",
+      "कामावर प्रेम करा, यश आपोआप तुमच्या मागे येईल.",
+      "सकारात्मक विचार आणि उत्तम संवाद हीच विक्रीची गुरुकिल्ली आहे.",
+      "स्वतःवर विश्वास ठेवा; प्रत्येक कठीण ग्राहक तुमचा बेस्ट ग्राहक बनू शकतो.",
+      "चूक होणे साहजिक आहे, पण त्यातून शिकून पुढे जाणे हीच प्रगती आहे.",
+      "लहान पावलेच मोठ्या यशाकडे घेऊन जातात.",
+      "आज जे काम उत्तम कराल, त्याचा अभिमान उद्या नक्की वाटेल.",
+      "ग्राहकाची गरज समजून घ्या, विक्री आपोआप होईल."
+    ];
+
+    function setDailyQuote(dateStr) {
+      const el = document.getElementById("dailySalesQuote");
+      if (!el) return;
+      const d = dateStr ? new Date(dateStr + "T12:00:00Z") : new Date();
+      const dayOfYear = Math.floor((d - new Date(d.getUTCFullYear(), 0, 0)) / 86400000);
+      el.innerText = DAILY_QUOTES[Math.abs(dayOfYear) % DAILY_QUOTES.length];
+    }
+
+    let currentUser = null, todayStr = "", dayEntries = [];
     let closingSavedFlag = false, trfSentFlag = false, isCurrentDateToday = true, canEditPastApproved = false;
     let currentRunningBalance = 0, currentTrfOutTotal = 0;
     let dayCache = {};
@@ -738,12 +829,6 @@
     function getIstTodayStr() {
       const p = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
       return `${p.find(x => x.type === "year").value}-${p.find(x => x.type === "month").value}-${p.find(x => x.type === "day").value}`;
-    }
-    function getIstDateTimeStr() {
-      const now = new Date();
-      const dateIso = getIstTodayStr();
-      const timeStr = now.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: true });
-      return `${formatDisplayDate(dateIso)} ${timeStr}`;
     }
 
     function formatDenomSummary(dObj) {
@@ -817,11 +902,26 @@
     }
     function stopBgSync() { document.getElementById("bgSyncPill").classList.add("is-hidden"); }
 
+    // Enter / Shift+Enter navigation for Notes Count
+    function handleDenomKeydown(event, idx) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        const nextIdx = event.shiftKey ? idx - 1 : idx + 1;
+        if (nextIdx >= 0 && nextIdx < NOTES.length) {
+          const target = document.getElementById(`tot_${NOTES[nextIdx]}`);
+          if (target) { target.focus(); target.select(); }
+        } else if (nextIdx === NOTES.length) {
+          const saveBtn = document.getElementById("saveClosingBtn");
+          if (saveBtn && !saveBtn.disabled) saveBtn.focus();
+        }
+      }
+    }
+
     function buildDenomTable() {
-      document.getElementById("combinedDenomRows").innerHTML = NOTES.map(n => `
+      document.getElementById("combinedDenomRows").innerHTML = NOTES.map((n, idx) => `
         <tr>
           <td><strong>₹ ${n}</strong></td>
-          <td><input type="number" inputmode="numeric" class="denom-input" id="tot_${n}" oninput="onClosingInputChange()" placeholder="0" /></td>
+          <td><input type="number" inputmode="numeric" class="denom-input" id="tot_${n}" oninput="onClosingInputChange()" onkeydown="handleDenomKeydown(event, ${idx})" placeholder="0" /></td>
           <td class="num" id="row_val_${n}">0</td>
         </tr>`).join("");
     }
@@ -912,6 +1012,7 @@
       const activeBranch = ALL_BRANCHES.includes(savedBranch) ? savedBranch : "Main Branch";
       setSelectedBranch(activeBranch, false);
       applyProfilePhotoUI();
+      setDailyQuote(getIstTodayStr());
       loadBranchDay();
     }
 
@@ -954,20 +1055,20 @@
       document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
       document.querySelectorAll("nav.bottom-nav button").forEach(b => b.classList.remove("active"));
       document.getElementById(id).classList.add("active"); if (btn) btn.classList.add("active");
+      document.getElementById("floatingDiffPill").classList.toggle("is-hidden", id !== "tab-daily");
     }
 
     function applyBranchDayData(res, branch, date) {
       if (!res || res.status !== "ok") return;
       todayStr = res.todayStr || getIstTodayStr();
       dayEntries = res.entries || [];
-      ledgerMap = res.ledgerMap || {};
       isCurrentDateToday = (date === todayStr);
       canEditPastApproved = (res.pastEditStatus === "Approved");
 
       document.getElementById("topFormattedDatePill").innerText = `Date: ${formatDisplayDate(date)}`;
       document.getElementById("branchTitleJama").innerText = branch;
       document.getElementById("branchTitleKharch").innerText = branch;
-      document.getElementById("particularsList").innerHTML = Object.keys(ledgerMap).sort().map(k => `<option value="${k}">`).join("");
+      setDailyQuote(date);
 
       const daily = res.daily || {};
       currentRunningBalance = Number(daily.runningBalance) || 0;
@@ -1135,7 +1236,6 @@
       document.getElementById("mbDenomGrandTotal").innerText = `₹ ${fmtNum(verifiedAmt)}`;
     }
 
-    // Pending Cash Transfer notification ONLY on Main Branch
     function renderNotifications(transfers) {
       let html = "";
       const pendingTrfs = (transfers || []).filter(t => String(t.status || "").toLowerCase() === "pending");
@@ -1198,7 +1298,9 @@
       const nowTime = new Date().toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" });
       dayEntries.push({ id: tempId, type, details, amount, timeStr: nowTime, enteredBy: currentUser.username });
       syncCacheWithCurrentEntries(branch, date);
-      detEl.value = ""; amtEl.value = ""; detEl.focus();
+      detEl.value = ""; amtEl.value = "";
+      // Cursor focus: जमा -> तपशील, खर्च -> रक्कम
+      if (type === "जमा") detEl.focus(); else amtEl.focus();
 
       const isEditable = isPowerUser() || isCurrentDateToday || canEditPastApproved;
       renderEntries(isEditable); recalcAllClosing(); updateActionButtons(isEditable);
@@ -1279,15 +1381,26 @@
       const diffStatEl = document.getElementById("diffStatusCell");
       const diffCard = document.getElementById("kpiDiffCard");
 
+      const floatPill = document.getElementById("floatingDiffPill");
+      const floatVal = document.getElementById("floatDiffVal");
+      const floatLbl = document.getElementById("floatDiffLbl");
+      if (document.getElementById("tab-daily").classList.contains("active")) {
+        floatPill.classList.remove("is-hidden");
+      }
+
       if (diff === 0) {
         diffAmtEl.innerText = "₹ 0"; diffAmtEl.style.color = "#065f46";
         diffStatEl.innerText = "OK"; diffStatEl.className = "status-badge-pill status-ok";
         diffCard.className = "kpi-card diff-ok";
+        floatVal.innerText = "₹ 0"; floatLbl.innerText = "OK"; floatLbl.className = "status-badge-pill status-ok";
+        floatPill.classList.remove("is-bad");
       } else {
         const lbl = diff < 0 ? "कमी" : "जास्त";
         diffAmtEl.innerText = `₹ ${fmtNum(Math.abs(diff))}`; diffAmtEl.style.color = "#991b1b";
         diffStatEl.innerText = lbl; diffStatEl.className = "status-badge-pill status-diff";
         diffCard.className = "kpi-card diff-bad";
+        floatVal.innerText = `₹ ${fmtNum(Math.abs(diff))}`; floatLbl.innerText = lbl; floatLbl.className = "status-badge-pill status-diff";
+        floatPill.classList.add("is-bad");
       }
       return { running, totalJama, totalKharch, closing, totNotesCash, diff };
     }
@@ -1313,8 +1426,6 @@
           closingSavedFlag = true;
           updateActionButtons(true);
           recordClosingLog(date, branch, calc, currentTrfOutTotal, "Closing Saved");
-          // Download JPG automatically ONLY for Main Branch on Save Closing.
-          // For Post Road & Tembhurni, JPG downloads AFTER TRF TO MAIN BRANCH is done!
           if (branch === "Main Branch") {
             await downloadClosingJpg();
           }
@@ -1375,7 +1486,6 @@
           const updatedCalc = recalcAllClosing();
           updateActionButtons(true);
           recordClosingLog(date, fromBranch, updatedCalc, currentTrfOutTotal, "After TRF to Main");
-          // Download JPG NOW after TRF is done so cash matches the final remaining amount!
           await downloadClosingJpg();
           alert(`₹ ${fmtNum(total)} Main Branch la pathavle ahe!`);
           loadBranchDay(true);
@@ -1438,10 +1548,7 @@
     }
 
     async function downloadClosingJpg() {
-      if (typeof html2canvas === "undefined") {
-        alert("JPG library load jhali nahi.");
-        return;
-      }
+      if (typeof html2canvas === "undefined") { alert("JPG library load jhali nahi."); return; }
       const branch = document.getElementById("branchSelect").value || "Main Branch";
       const date = document.getElementById("dateSelect").value || getIstTodayStr();
       const calc = recalcAllClosing();
@@ -1573,13 +1680,17 @@
       const box = document.getElementById("closingJpgCapture");
       box.innerHTML = `
         <div style="border:2px solid #0f172a; border-radius:16px; overflow:hidden; background:#ffffff;">
-          <div style="background:linear-gradient(90deg, #0f172a 0%, #1e3a8a 100%); color:#ffffff; padding:18px 22px; display:flex; justify-content:space-between; align-items:center;">
-            <div>
-              <div style="font-size:21px; font-weight:900; letter-spacing:0.4px;">GAJANAN SALES — ${branch.toUpperCase()}</div>
-              <div style="font-size:13px; color:#dbeafe; margin-top:4px;">Daily Closing Report • Date: ${formatDisplayDate(date)}</div>
+                    <div style="background:linear-gradient(90deg, #0f172a 0%, #1e3a8a 100%); color:#ffffff; padding:18px 22px; display:flex; justify-content:space-between; align-items:center;">
+            <div style="display:flex; align-items:center; gap:14px;">
+              <img src="logo.png" crossorigin="anonymous" style="width:52px; height:52px; border-radius:50%; object-fit:cover; background:#fff; padding:2px; border:2px solid #93c5fd;" />
+              <div>
+                <div style="font-size:21px; font-weight:900; letter-spacing:0.4px;">GAJANAN SALES — ${branch.toUpperCase()}</div>
+                <div style="font-size:13px; color:#dbeafe; margin-top:4px;">Daily Closing Report • Date: ${formatDisplayDate(date)}</div>
+              </div>
             </div>
             <div style="font-size:13px; color:#e2e8f0; font-weight:600;">Saved By: <span style="color:#ffffff; font-weight:800;">${savedBy}</span></div>
           </div>
+
 
           <div style="padding:18px 20px;">
             <div style="display:grid; grid-template-columns:repeat(6, 1fr); gap:10px; margin-bottom:16px;">
