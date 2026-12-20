@@ -33,24 +33,12 @@
       width: 8px; height: 8px; border-radius: 50%; background: #38bdf8;
       animation: pulseDot 0.9s infinite ease-in-out;
     }
-    .approved-dot {
-      width: 10px; height: 10px; border-radius: 50%; background: #10b981;
-      display: inline-block; box-shadow: 0 0 0 3px rgba(16,185,129,0.22); flex-shrink: 0;
-    }
     @keyframes pulseDot { 0%, 100% { transform: scale(0.8); opacity: 0.5; } 50% { transform: scale(1.2); opacity: 1; } }
 
     /* Overlays */
     #loadingOverlay, #trfModalOverlay {
       position: fixed; inset: 0; background: rgba(15, 23, 42, 0.62); backdrop-filter: blur(3px);
       z-index: 999999; display: flex; align-items: center; justify-content: center; padding: 16px;
-    }
-    #approvalGateOverlay {
-      position: fixed; inset: 0; background: rgba(241, 245, 249, 0.98);
-      z-index: 80000; display: flex; align-items: center; justify-content: center; padding: 20px;
-    }
-    .approval-gate-card {
-      background: #fff; width: 100%; max-width: 400px; padding: 32px 24px; border-radius: 18px;
-      border: 1px solid var(--border); box-shadow: 0 20px 40px rgba(15,23,42,0.12); text-align: center;
     }
     .spinner-card {
       background: #fff; padding: 24px 36px; border-radius: 16px;
@@ -241,21 +229,23 @@
     .alert-box { margin: 10px auto 0; max-width: 1440px; padding: 11px 14px; border-radius: 10px; font-size: 13px; background: #fef9c3; border: 1px solid #facc15; color: #854d0e; }
     .alert-row { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 8px; flex-wrap: wrap; }
 
-    .past-edit-bar {
-      background: #fffbeb; border: 1.5px solid #fcd34d; color: #92400e;
-      padding: 9px 14px; border-radius: 10px; margin-bottom: 12px;
-      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
-    }
-    .past-edit-status-msg { font-size: 12.5px; font-weight: 700; color: #b45309; }
-
     .action-btn-group { display: inline-flex; gap: 5px; flex-wrap: nowrap; }
 
-    /* One-line login+logout paired history */
-    .log-line-item {
-      padding: 9px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px;
-      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    /* Last Closing Saved History Box */
+    .closing-log-box {
+      margin-top: 12px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px;
     }
-    .log-line-item:last-child { border-bottom: none; }
+    .closing-log-title {
+      font-size: 11.5px; font-weight: 800; color: #334155; display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.3px;
+    }
+    .closing-log-item {
+      font-size: 11.5px; padding: 6px 8px; border-radius: 7px; background: #fff; border: 1px solid #e2e8f0;
+      margin-bottom: 5px; display: flex; flex-direction: column; gap: 2px;
+    }
+    .closing-log-item:last-child { margin-bottom: 0; }
+    .closing-log-top { display: flex; justify-content: space-between; align-items: center; font-weight: 800; color: #0f172a; }
+    .closing-log-sub { font-size: 10.5px; color: #64748b; display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
 
     /* Bottom Nav */
     nav.bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--border); display: flex; z-index: 100; }
@@ -277,17 +267,6 @@
   <div id="bgSyncPill" class="is-hidden">
     <span class="mini-dot"></span>
     <span id="bgSyncText">Syncing...</span>
-  </div>
-
-  <!-- Center Approval Gate for Staff -->
-  <div id="approvalGateOverlay" class="is-hidden">
-    <div class="approval-gate-card">
-      <div style="display:inline-block; background:#eff6ff; color:#1e40af; font-weight:800; font-size:11px; padding:4px 12px; border-radius:20px; margin-bottom:10px;">ACCESS APPROVAL</div>
-      <h3 style="margin:0 0 8px; color:#0f172a; font-size:20px;" id="gateBranchTitle">Main Branch</h3>
-      <p style="margin:0 0 20px; color:#64748b; font-size:13.5px;" id="gateStatusMsg">Entry sathi Admin approval ghene garjeche ahe.</p>
-      <button type="button" id="gateReqBtn" class="btn btn-primary" style="padding:12px; font-size:14.5px;" onclick="requestBranchAccessApproval()">Send Approval Request</button>
-      <button type="button" class="btn" style="margin-top:10px; background:#f1f5f9; color:#334155;" onclick="logout()">Logout</button>
-    </div>
   </div>
 
   <!-- Transfer Modal -->
@@ -337,7 +316,7 @@
         <h2 style="margin:0; color:#0f172a; font-size:25px;">Gajanan Sales</h2>
         <p style="margin:5px 0 0; color:#64748b; font-size:13px;">Daily Cashbook & Main Branch Transfer</p>
       </div>
-      <label> SELECT BRANCH(Select Branch)</label>
+      <label>SELECT BRANCH</label>
       <select id="loginBranch">
         <option value="">-- SELECT BRANCH --</option>
         <option value="Main Branch">Main Branch</option>
@@ -345,7 +324,7 @@
         <option value="Tembhurni">Tembhurni</option>
       </select>
       <label>Username</label>
-      <input type="text" id="loginUser" placeholder="admin / udaycom / sharadcom / annacom / rohit" />
+      <input type="text" id="loginUser" placeholder="Enter Username" />
       <label>PIN</label>
       <input type="password" id="loginPin" inputmode="numeric" placeholder="****" onkeydown="if(event.key==='Enter'){event.preventDefault();doLogin();}" />
       <button type="button" id="loginSubmitBtn" class="btn btn-primary" style="margin-top:8px; padding:12px; font-size:15px;" onclick="doLogin()">Login</button>
@@ -362,7 +341,6 @@
         <div>
           <div class="branch-hero-row">
             <div id="headerBranchTitle" class="branch-hero-title">MAIN BRANCH</div>
-            <span id="headerApprovedDot" class="approved-dot is-hidden" title="Approved"></span>
           </div>
           <div id="headerUser" style="font-size:11.5px; color:#cbd5e1; margin-top:2px;"></div>
         </div>
@@ -385,7 +363,6 @@
       </div>
     </div>
 
-    <div id="dashboardApprovalArea" style="padding: 0 16px;"></div>
     <div id="notificationArea" style="padding: 0 16px;"></div>
 
     <div class="container" id="mainWorkspace">
@@ -396,21 +373,21 @@
         <div class="branch-switch-row" id="branchSwitchCards">
           <button type="button" class="branch-pill-card active" data-branch="Main Branch" onclick="selectBranchCard('Main Branch')">
             <div>
-              <div class="branch-pill-title">Main Branch <span id="dot_Main_Branch" class="approved-dot is-hidden"></span></div>
+              <div class="branch-pill-title">Main Branch</div>
               <div class="branch-pill-sub">Cashbook & Summary</div>
             </div>
             <span style="font-size:12px; font-weight:800; color:#2563eb;">→</span>
           </button>
           <button type="button" class="branch-pill-card" data-branch="Post Road" onclick="selectBranchCard('Post Road')">
             <div>
-              <div class="branch-pill-title">Post Road <span id="dot_Post_Road" class="approved-dot is-hidden"></span></div>
+              <div class="branch-pill-title">Post Road</div>
               <div class="branch-pill-sub">Cashbook</div>
             </div>
             <span style="font-size:12px; font-weight:800; color:#2563eb;">→</span>
           </button>
           <button type="button" class="branch-pill-card" data-branch="Tembhurni" onclick="selectBranchCard('Tembhurni')">
             <div>
-              <div class="branch-pill-title">Tembhurni <span id="dot_Tembhurni" class="approved-dot is-hidden"></span></div>
+              <div class="branch-pill-title">Tembhurni</div>
               <div class="branch-pill-sub">Cashbook</div>
             </div>
             <span style="font-size:12px; font-weight:800; color:#2563eb;">→</span>
@@ -418,13 +395,6 @@
         </div>
 
         <div id="branchNormalWorkspace">
-          <div id="pastLockBanner" class="past-edit-bar is-hidden">
-            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-              <button type="button" id="reqPastEditBtn" class="btn btn-amber btn-sm" onclick="onPastEditButtonClick()">Edit</button>
-              <span id="pastEditMsg" class="past-edit-status-msg"></span>
-            </div>
-          </div>
-
           <!-- Unified Top Summary Strip (Marathi Labels) -->
           <div id="dailySummaryAndWorkspace">
             <div class="kpi-grid-main">
@@ -531,6 +501,15 @@
                   <button type="button" id="saveClosingBtn" class="btn btn-primary" onclick="saveClosingData()">Save Closing</button>
                   <button type="button" id="downloadClosingJpgBtn" class="btn btn-amber is-hidden" onclick="downloadClosingJpg()">Download Closing JPG</button>
                   <button type="button" id="openTrfModalBtn" class="btn btn-green is-hidden" onclick="openTrfModal()">TRF TO MAIN BRANCH</button>
+                </div>
+
+                <!-- Last Closing Saved History (Tracks multiple saves in a day) -->
+                <div id="closingHistoryBox" class="closing-log-box is-hidden">
+                  <div class="closing-log-title">
+                    <span>Last Closing Saved</span>
+                    <span id="closingLogCount" style="color:#64748b;"></span>
+                  </div>
+                  <div id="closingHistoryList"></div>
                 </div>
               </div>
             </div>
@@ -661,17 +640,6 @@
         </div>
       </div>
 
-      <!-- Separate Login History Tab (Paired IN + OUT on ONE line) -->
-      <div id="tab-login-history" class="section">
-        <div class="card">
-          <div class="card-title">
-            <span>Login / Logout History</span>
-            <button type="button" class="btn btn-primary btn-sm" onclick="loadLoginHistoryTab()">Refresh</button>
-          </div>
-          <div id="loginHistoryList" style="max-height:520px; overflow-y:auto;"></div>
-        </div>
-      </div>
-
       <!-- Admin Tab -->
       <div id="tab-admin-users" class="section">
         <div class="admin-grid-2">
@@ -715,8 +683,7 @@
     <nav class="bottom-nav">
       <button type="button" class="active" onclick="switchTab('tab-daily', this)">1. Daily</button>
       <button type="button" onclick="switchTab('tab-profile', this); loadProfileTab();">2. Profile</button>
-      <button type="button" id="navLoginHistoryBtn" class="is-hidden" onclick="switchTab('tab-login-history', this); loadLoginHistoryTab();">3. History</button>
-      <button type="button" id="navAdminUsersBtn" class="is-hidden" onclick="switchTab('tab-admin-users', this); loadAdminUsersSection();">4. Admin</button>
+      <button type="button" id="navAdminUsersBtn" class="is-hidden" onclick="switchTab('tab-admin-users', this); loadAdminUsersSection();">3. Admin</button>
     </nav>
   </div>
 
@@ -734,10 +701,6 @@
     let closingSavedFlag = false, trfSentFlag = false, isCurrentDateToday = true, canEditPastApproved = false;
     let currentRunningBalance = 0, currentTrfOutTotal = 0;
     let dayCache = {};
-    let approvedExtraBranches = [];
-    let sessionApprovedBranches = new Set();
-    let pendingBranchRequests = [];
-    let approvalPollTimer = null;
     let refreshDebounceTimer = null;
 
     function formatDisplayDate(isoDateStr) {
@@ -746,6 +709,17 @@
       const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
       const dayName = MARATHI_DAYS[dt.getUTCDay()];
       return `${String(d).padStart(2, "0")} ${MONTHS_EN[m - 1]} ${y} [ ${dayName} ]`;
+    }
+
+    function cleanEntryTime(t) {
+      const s = String(t || "");
+      if (s.includes("1899")) {
+        const d = new Date(s);
+        if (!isNaN(d.getTime())) {
+          return d.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: true });
+        }
+      }
+      return s;
     }
 
     function isPowerUser() {
@@ -781,6 +755,56 @@
       return parts.join(", ");
     }
 
+    // ---- Last Closing Saved History Helpers ----
+    function getClosingLogKey(date, branch) {
+      return `gs_closing_log_${date}_${branch.replace(/\s+/g, "_")}`;
+    }
+    function getClosingLogs(date, branch) {
+      try {
+        const raw = localStorage.getItem(getClosingLogKey(date, branch));
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) { return []; }
+    }
+    function recordClosingLog(date, branch, calc, trfAmt, noteLabel) {
+      const list = getClosingLogs(date, branch);
+      const timeStr = new Date().toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: true });
+      list.unshift({
+        time: timeStr,
+        dateLabel: formatDisplayDate(date),
+        by: (currentUser && (currentUser.fullName || currentUser.username)) || "",
+        closing: calc.closing,
+        notesCash: calc.totNotesCash,
+        trf: trfAmt || 0,
+        label: noteLabel || "Closing Saved"
+      });
+      localStorage.setItem(getClosingLogKey(date, branch), JSON.stringify(list.slice(0, 10)));
+      renderClosingHistory(date, branch);
+    }
+    function renderClosingHistory(date, branch) {
+      const box = document.getElementById("closingHistoryBox");
+      const listEl = document.getElementById("closingHistoryList");
+      const countEl = document.getElementById("closingLogCount");
+      const logs = getClosingLogs(date, branch);
+      if (!logs.length) {
+        box.classList.add("is-hidden");
+        return;
+      }
+      box.classList.remove("is-hidden");
+      countEl.innerText = `${logs.length} saved`;
+      listEl.innerHTML = logs.map((item, idx) => `
+        <div class="closing-log-item" style="${idx === 0 ? 'border-color:#86efac; background:#f0fdf4;' : ''}">
+          <div class="closing-log-top">
+            <span>${idx === 0 ? 'Latest: ' : ''}${item.time} • ${item.label}</span>
+            <span style="color:var(--green);">₹ ${fmtNum(item.notesCash)}</span>
+          </div>
+          <div class="closing-log-sub">
+            <span>By: ${item.by}</span>
+            <span>Closing: ₹ ${fmtNum(item.closing)}${item.trf ? ` | TRF: ₹ ${fmtNum(item.trf)}` : ''}</span>
+          </div>
+        </div>
+      `).join("");
+    }
+
     function showModalLoader(msg) {
       document.getElementById("loadingText").innerText = msg || "Processing...";
       document.getElementById("loadingOverlay").classList.remove("is-hidden");
@@ -805,11 +829,6 @@
     function updateHeaderBranchTitle() {
       const curBranch = document.getElementById("branchSelect").value || "Main Branch";
       document.getElementById("headerBranchTitle").innerText = curBranch.toUpperCase();
-      const headerDot = document.getElementById("headerApprovedDot");
-      if (headerDot) {
-        const isApp = approvedExtraBranches.includes(curBranch) || sessionApprovedBranches.has(curBranch);
-        headerDot.classList.toggle("is-hidden", isPowerUser() || !isApp);
-      }
     }
 
     function applyProfilePhotoUI() {
@@ -849,19 +868,6 @@
       return JSON.parse(await r.text());
     }
 
-    function logAuthEvent(eventType, branch) {
-      if (!currentUser) return;
-      api({
-        action: "logLogin",
-        eventType,
-        username: currentUser.username,
-        fullName: currentUser.fullName,
-        role: currentUser.role,
-        branch: branch || document.getElementById("branchSelect").value || "",
-        loginTime: getIstDateTimeStr()
-      }).catch(() => {});
-    }
-
     let isLoggingIn = false;
     async function doLogin() {
       if (isLoggingIn) return;
@@ -879,11 +885,8 @@
         const res = await api({ action: "login", username, pin });
         if (res.status === "ok") {
           currentUser = res.user;
-          sessionApprovedBranches = new Set();
           localStorage.setItem("gs_rojmel_v12", JSON.stringify(currentUser));
           localStorage.setItem("gs_selected_branch_v12", selectedBranch);
-          localStorage.removeItem("gs_session_approved_v12");
-          logAuthEvent("LOGIN", selectedBranch);
           initApp();
         } else { msgEl.innerText = res.message || "Login failed."; }
       } catch (err) { msgEl.innerText = "Network error. Please try again."; }
@@ -895,97 +898,7 @@
     function applyRoleVisibilityUI() {
       const power = isPowerUser();
       document.getElementById("navAdminUsersBtn").classList.toggle("is-hidden", !power);
-      document.getElementById("navLoginHistoryBtn").classList.toggle("is-hidden", !power);
       document.getElementById("branchSwitchCards").classList.toggle("is-hidden", !power);
-    }
-
-    function saveSessionApproved() {
-      localStorage.setItem("gs_session_approved_v12", JSON.stringify([...sessionApprovedBranches]));
-    }
-
-    function updateApprovedDotsUI() {
-      ALL_BRANCHES.forEach(b => {
-        const dotEl = document.getElementById(`dot_${b.replace(/\s+/g, "_")}`);
-        if (dotEl) {
-          const isApp = approvedExtraBranches.includes(b) || sessionApprovedBranches.has(b);
-          dotEl.classList.toggle("is-hidden", isPowerUser() || !isApp);
-        }
-      });
-      updateHeaderBranchTitle();
-    }
-
-    function stopApprovalPolling() {
-      if (approvalPollTimer) { clearInterval(approvalPollTimer); approvalPollTimer = null; }
-    }
-
-    function startApprovalPolling(branch, date) {
-      stopApprovalPolling();
-      approvalPollTimer = setInterval(async () => {
-        if (!currentUser || isPowerUser()) { stopApprovalPolling(); return; }
-        try {
-          const res = await api({ action: "getBranchDay", branch, date, username: currentUser.username });
-          if (res && res.status === "ok") {
-            const approved = Array.isArray(res.approvedExtraBranches) && res.approvedExtraBranches.includes(branch);
-            if (approved) {
-              sessionApprovedBranches.add(branch);
-              saveSessionApproved();
-              stopApprovalPolling();
-              dayCache[getCacheKey(date, branch)] = res;
-              applyBranchDayData(res, branch, date);
-            }
-          }
-        } catch (e) {}
-      }, 5000);
-    }
-
-    function updateStaffApprovalGateUI(branch, date) {
-      const gate = document.getElementById("approvalGateOverlay");
-      const titleEl = document.getElementById("gateBranchTitle");
-      const msgEl = document.getElementById("gateStatusMsg");
-      const btn = document.getElementById("gateReqBtn");
-
-      if (approvedExtraBranches.includes(branch)) {
-        sessionApprovedBranches.add(branch);
-        saveSessionApproved();
-      }
-      updateApprovedDotsUI();
-
-      if (isPowerUser() || sessionApprovedBranches.has(branch) || approvedExtraBranches.includes(branch)) {
-        gate.classList.add("is-hidden");
-        stopApprovalPolling();
-        return true;
-      }
-
-      gate.classList.remove("is-hidden");
-      titleEl.innerText = branch;
-      const isPending = pendingBranchRequests.some(r => r.targetBranch === branch && r.date === date && r.status === "Pending");
-      if (isPending) {
-        msgEl.innerText = "Approval request pathavli ahe. Admin approve kelyavar auto open hoil...";
-        btn.disabled = true; btn.innerText = "Waiting for Approval...";
-        startApprovalPolling(branch, date);
-      } else {
-        msgEl.innerText = "Entry sathi Admin approval ghene garjeche ahe.";
-        btn.disabled = false; btn.innerText = "Send Approval Request";
-        stopApprovalPolling();
-      }
-      return false;
-    }
-
-    async function requestBranchAccessApproval() {
-      const branch = document.getElementById("branchSelect").value;
-      const date = document.getElementById("dateSelect").value || getIstTodayStr();
-      const btn = document.getElementById("gateReqBtn");
-      btn.disabled = true; btn.innerText = "Sending...";
-      try {
-        await api({ action: "requestBranchAccess", username: currentUser.username, fullName: currentUser.fullName, targetBranch: branch, date });
-        if (!pendingBranchRequests.some(r => r.targetBranch === branch && r.date === date && r.status === "Pending")) {
-          pendingBranchRequests.push({ username: currentUser.username, targetBranch: branch, date, status: "Pending" });
-        }
-        updateStaffApprovalGateUI(branch, date);
-      } catch (e) {
-        btn.disabled = false; btn.innerText = "Send Approval Request";
-        alert("Request pathavtana error aali.");
-      }
     }
 
     function initApp() {
@@ -993,10 +906,6 @@
       document.getElementById("appShell").classList.remove("is-hidden");
       document.getElementById("headerUser").innerText = `${currentUser.fullName} • ${currentUser.role}`;
       document.getElementById("dateSelect").value = getIstTodayStr();
-      try {
-        const sApp = JSON.parse(localStorage.getItem("gs_session_approved_v12") || "[]");
-        sessionApprovedBranches = new Set(Array.isArray(sApp) ? sApp : []);
-      } catch (e) { sessionApprovedBranches = new Set(); }
       applyRoleVisibilityUI();
       const savedBranch = localStorage.getItem("gs_selected_branch_v12");
       const activeBranch = ALL_BRANCHES.includes(savedBranch) ? savedBranch : "Main Branch";
@@ -1009,12 +918,9 @@
     if (saved) { try { currentUser = JSON.parse(saved); if (currentUser && currentUser.username) initApp(); } catch (e) {} }
 
     function logout() {
-      stopApprovalPolling();
-      logAuthEvent("LOGOUT", document.getElementById("branchSelect").value);
       localStorage.removeItem("gs_rojmel_v12");
       localStorage.removeItem("gs_selected_branch_v12");
-      localStorage.removeItem("gs_session_approved_v12");
-      setTimeout(() => location.reload(), 200);
+      location.reload();
     }
     function syncBranchCardsUI(activeBranch) {
       document.querySelectorAll("#branchSwitchCards .branch-pill-card").forEach(btn => {
@@ -1065,10 +971,7 @@
       const daily = res.daily || {};
       currentRunningBalance = Number(daily.runningBalance) || 0;
 
-      approvedExtraBranches = Array.isArray(res.approvedExtraBranches) ? res.approvedExtraBranches : [];
-      pendingBranchRequests = Array.isArray(res.pendingBranchRequests) ? res.pendingBranchRequests : [];
-      const branchAllowed = updateStaffApprovalGateUI(branch, date);
-      const isEditable = (isPowerUser() || branchAllowed) && (isCurrentDateToday || canEditPastApproved);
+      const isEditable = isPowerUser() || isCurrentDateToday || canEditPastApproved;
 
       const showMainSummary = (branch === "Main Branch" && isPowerUser());
       document.getElementById("mainBranchKpiStrip").classList.toggle("is-hidden", !showMainSummary);
@@ -1078,12 +981,6 @@
         window.__lastTransfers = res.transfers || [];
         renderMainBranchSummary(date, res.allBranchesSummary || {}, res.transfers || []);
       }
-
-      renderDashboardApprovals(res.allPendingBranchRequests || []);
-
-      const lockBanner = document.getElementById("pastLockBanner");
-      document.getElementById("pastEditMsg").innerText = "";
-      lockBanner.classList.toggle("is-hidden", isCurrentDateToday || canEditPastApproved || isPowerUser());
 
       document.getElementById("jamaEntryForm").style.display = isEditable ? "block" : "none";
       document.getElementById("kharchEntryForm").style.display = isEditable ? "block" : "none";
@@ -1101,34 +998,7 @@
       renderEntries(isEditable);
       recalcAllClosing();
       updateActionButtons(isEditable);
-    }
-
-    function renderDashboardApprovals(pendingReqs) {
-      const el = document.getElementById("dashboardApprovalArea");
-      if (!isPowerUser() || !pendingReqs.length) { el.innerHTML = ""; return; }
-      let html = `<div class="alert-box" style="background:#fef3c7; border-color:#f59e0b; color:#92400e;"><strong>Pending Login / Branch Access Requests:</strong>`;
-      pendingReqs.forEach(r => {
-        const cleanTime = (r.reqTime && String(r.reqTime).includes("1899"))
-          ? new Date(r.reqTime).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: true })
-          : (r.reqTime || "");
-        html += `<div class="alert-row">
-          <span><b>${r.username}</b> • <b>${r.targetBranch}</b> • ${formatDisplayDate(r.date)} (${cleanTime})</span>
-          <div class="action-btn-group">
-            <button type="button" class="btn btn-green btn-sm" onclick="decideBranchRequest('${r.reqId}', 'Approved')">Approve</button>
-            <button type="button" class="btn btn-red btn-sm" onclick="decideBranchRequest('${r.reqId}', 'Rejected')">Reject</button>
-          </div>
-        </div>`;
-      });
-      html += `</div>`;
-      el.innerHTML = html;
-    }
-
-    async function decideBranchRequest(reqId, decision) {
-      showModalLoader(decision === "Approved" ? "Approving..." : "Rejecting...");
-      try {
-        const res = await api({ action: "decideBranchAccess", reqId, decision, decidedBy: currentUser.username });
-        if (res && res.status === "ok") loadBranchDay(true);
-      } finally { hideModalLoader(); }
+      renderClosingHistory(date, branch);
     }
 
     async function loadBranchDay(forceRefresh = false) {
@@ -1157,15 +1027,6 @@
           if (fresh && fresh.status === "ok") dayCache[getCacheKey(date, branch)] = fresh;
         } catch (e) {}
       }, 3500);
-    }
-
-    async function onPastEditButtonClick() {
-      const branch = document.getElementById("branchSelect").value;
-      const date = document.getElementById("dateSelect").value;
-      document.getElementById("pastEditMsg").innerText = "waitin for admin aproval call admin for aproval";
-      startBgSync("Requesting...");
-      try { await api({ action: "requestPastEdit", branch, date, username: currentUser.username }); }
-      catch (e) {} finally { stopBgSync(); }
     }
 
     function getBranchDenom(allBranchesSummary, branchName) {
@@ -1247,7 +1108,7 @@
         return `<tr>
           <td>
             <strong>${t.fromBranch}</strong>
-            <span class="time-tag">${t.sentTime || ""}</span>
+            <span class="time-tag">${cleanEntryTime(t.sentTime)}</span>
             ${notesStr ? `<span class="note-chip">${notesStr}</span>` : ""}
           </td>
           <td>${t.sentBy}</td>
@@ -1273,10 +1134,11 @@
       document.getElementById("mbDenomGrandTotal").innerText = `₹ ${fmtNum(verifiedAmt)}`;
     }
 
+    // Pending Cash Transfer notification ONLY on Main Branch
     function renderNotifications(transfers) {
       let html = "";
       const pendingTrfs = (transfers || []).filter(t => String(t.status || "").toLowerCase() === "pending");
-      if (isPowerUser() && pendingTrfs.length > 0 && document.getElementById("branchSelect").value !== "Main Branch") {
+      if (isPowerUser() && pendingTrfs.length > 0 && document.getElementById("branchSelect").value === "Main Branch") {
         html += `<div class="alert-box" style="background:#dbeafe; border-color:#3b82f6; color:#1e3a8a;"><strong>Pending Cash Transfers to Main Branch:</strong>`;
         pendingTrfs.forEach(t => {
           const notesStr = formatDenomSummary(t.denom);
@@ -1313,8 +1175,8 @@
     function renderEntries(isEditable) {
       const jamaList = dayEntries.filter(e => e.type === "जमा" && !isTransferParticular(e.details));
       const kharchList = dayEntries.filter(e => e.type === "खर्च" && !isTransferParticular(e.details));
-      document.getElementById("jamaTableBody").innerHTML = jamaList.length ? jamaList.map(e => `<tr><td><strong>${e.details}</strong><span class="time-tag">${e.timeStr} • ${e.enteredBy}</span></td><td class="num">${fmtNum(e.amount)}</td><td>${isEditable ? `<button type="button" class="btn btn-red btn-sm" style="padding:3px 7px;" onclick="deleteEntry('${e.id}')">×</button>` : ''}</td></tr>`).join("") : `<tr><td colspan="3" style="text-align:center; color:#94a3b8; padding:16px;">जमा नोंद नाही</td></tr>`;
-      document.getElementById("kharchTableBody").innerHTML = kharchList.length ? kharchList.map(e => `<tr><td class="num">${fmtNum(e.amount)}</td><td><strong>${e.details}</strong><span class="time-tag">${e.timeStr} • ${e.enteredBy}</span></td><td>${isEditable ? `<button type="button" class="btn btn-red btn-sm" style="padding:3px 7px;" onclick="deleteEntry('${e.id}')">×</button>` : ''}</td></tr>`).join("") : `<tr><td colspan="3" style="text-align:center; color:#94a3b8; padding:16px;">खर्च नोंद नाही</td></tr>`;
+      document.getElementById("jamaTableBody").innerHTML = jamaList.length ? jamaList.map(e => `<tr><td><strong>${e.details}</strong><span class="time-tag">${cleanEntryTime(e.timeStr)} • ${e.enteredBy}</span></td><td class="num">${fmtNum(e.amount)}</td><td>${isEditable ? `<button type="button" class="btn btn-red btn-sm" style="padding:3px 7px;" onclick="deleteEntry('${e.id}')">×</button>` : ''}</td></tr>`).join("") : `<tr><td colspan="3" style="text-align:center; color:#94a3b8; padding:16px;">जमा नोंद नाही</td></tr>`;
+      document.getElementById("kharchTableBody").innerHTML = kharchList.length ? kharchList.map(e => `<tr><td class="num">${fmtNum(e.amount)}</td><td><strong>${e.details}</strong><span class="time-tag">${cleanEntryTime(e.timeStr)} • ${e.enteredBy}</span></td><td>${isEditable ? `<button type="button" class="btn btn-red btn-sm" style="padding:3px 7px;" onclick="deleteEntry('${e.id}')">×</button>` : ''}</td></tr>`).join("") : `<tr><td colspan="3" style="text-align:center; color:#94a3b8; padding:16px;">खर्च नोंद नाही</td></tr>`;
     }
 
     function syncCacheWithCurrentEntries(branch, date) {
@@ -1337,7 +1199,7 @@
       syncCacheWithCurrentEntries(branch, date);
       detEl.value = ""; amtEl.value = ""; detEl.focus();
 
-      const isEditable = (isPowerUser() || sessionApprovedBranches.has(branch) || approvedExtraBranches.includes(branch)) && (isCurrentDateToday || canEditPastApproved);
+      const isEditable = isPowerUser() || isCurrentDateToday || canEditPastApproved;
       renderEntries(isEditable); recalcAllClosing(); updateActionButtons(isEditable);
 
       startBgSync("Saving...");
@@ -1358,7 +1220,7 @@
       const backupEntries = [...dayEntries];
       dayEntries = dayEntries.filter(e => String(e.id) !== String(id));
       syncCacheWithCurrentEntries(branch, date);
-      const isEditable = (isPowerUser() || sessionApprovedBranches.has(branch) || approvedExtraBranches.includes(branch)) && (isCurrentDateToday || canEditPastApproved);
+      const isEditable = isPowerUser() || isCurrentDateToday || canEditPastApproved;
       renderEntries(isEditable); recalcAllClosing(); updateActionButtons(isEditable);
       startBgSync("Deleting...");
       api({ action: "deleteEntry", id }).then(res => {
@@ -1449,7 +1311,12 @@
         if (res.status === "ok") {
           closingSavedFlag = true;
           updateActionButtons(true);
-          await downloadClosingJpg();
+          recordClosingLog(date, branch, calc, currentTrfOutTotal, "Closing Saved");
+          // Download JPG automatically ONLY for Main Branch on Save Closing.
+          // For Post Road & Tembhurni, JPG downloads AFTER TRF TO MAIN BRANCH is done!
+          if (branch === "Main Branch") {
+            await downloadClosingJpg();
+          }
         } else alert("Error saving closing.");
       } finally { hideModalLoader(); }
     }
@@ -1504,7 +1371,11 @@
         if (res.status === "ok") {
           NOTES.forEach(n => { document.getElementById(`tot_${n}`).value = remDenom[n] || ""; });
           currentTrfOutTotal += total; trfSentFlag = true;
-          recalcAllClosing(); updateActionButtons(true);
+          const updatedCalc = recalcAllClosing();
+          updateActionButtons(true);
+          recordClosingLog(date, fromBranch, updatedCalc, currentTrfOutTotal, "After TRF to Main");
+          // Download JPG NOW after TRF is done so cash matches the final remaining amount!
+          await downloadClosingJpg();
           alert(`₹ ${fmtNum(total)} Main Branch la pathavle ahe!`);
           loadBranchDay(true);
         } else alert(res.message || "Error");
@@ -1521,73 +1392,6 @@
     async function changeMyPin() {
       const newPin = (prompt("Navin PIN taka (min 4 digits):") || "").trim();
       if (newPin.length >= 4) { await api({ action: "changePin", username: currentUser.username, newPin }); alert("PIN updated!"); }
-    }
-
-    async function loadLoginHistoryTab() {
-      if (!isPowerUser()) return;
-      startBgSync("Loading history...");
-      try {
-        const res = await api({ action: "getUsersAndBranchRequests", adminUsername: currentUser.username });
-        if (res && res.status === "ok") renderPairedLoginHistory(res.loginLogs || []);
-      } finally { stopBgSync(); }
-    }
-
-    function renderPairedLoginHistory(logs) {
-      const wrap = document.getElementById("loginHistoryList");
-      if (!wrap) return;
-      if (!logs.length) {
-        wrap.innerHTML = `<div style="padding:16px; text-align:center; color:#94a3b8;">No login/logout history</div>`;
-        return;
-      }
-      const chronological = [...logs].reverse();
-      const openSessions = {};
-      const pairedSessions = [];
-
-      chronological.forEach(l => {
-        const u = (l.username || l.fullName || "").toUpperCase();
-        const b = l.branch || "-";
-        const key = `${u}__${b}`;
-        const isLogin = String(l.eventType || "").toUpperCase() === "LOGIN";
-
-        if (isLogin) {
-          if (openSessions[key]) pairedSessions.push(openSessions[key]);
-          openSessions[key] = {
-            name: (l.fullName || l.username || "").toUpperCase(),
-            branch: b,
-            loginTime: l.loginTime || "",
-            logoutTime: null
-          };
-        } else {
-          if (openSessions[key]) {
-            openSessions[key].logoutTime = l.loginTime || "";
-            pairedSessions.push(openSessions[key]);
-            delete openSessions[key];
-          } else {
-            pairedSessions.push({
-              name: (l.fullName || l.username || "").toUpperCase(),
-              branch: b,
-              loginTime: "-",
-              logoutTime: l.loginTime || ""
-            });
-          }
-        }
-      });
-
-      Object.values(openSessions).forEach(s => pairedSessions.push(s));
-      pairedSessions.reverse();
-
-      wrap.innerHTML = pairedSessions.map(s => `
-        <div class="log-line-item">
-          <strong>${s.name}</strong>
-          <span style="font-weight:700; color:#1e40af;">${s.branch}</span>
-          <span class="tag-in">LOG IN</span> <span style="color:#0f172a; font-weight:600;">${s.loginTime}</span>
-          <span style="color:#94a3b8;">→</span>
-          ${s.logoutTime
-            ? `<span class="tag-out">LOG OUT</span> <span style="color:#475569; font-weight:600;">${s.logoutTime}</span>`
-            : `<span class="tag-pending">Active</span>`
-          }
-        </div>
-      `).join("");
     }
 
     async function loadAdminUsersSection() {
@@ -1874,4 +1678,3 @@
   </script>
 </body>
 </html>
-```[cite: 8, 9, 10, 11]
