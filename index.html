@@ -1713,7 +1713,8 @@
         <div style="border:2px solid #0f172a; border-radius:16px; overflow:hidden; background:#ffffff;">
                     <div style="background:linear-gradient(90deg, #0f172a 0%, #1e3a8a 100%); color:#ffffff; padding:18px 22px; display:flex; justify-content:space-between; align-items:center;">
             <div style="display:flex; align-items:center; gap:14px;">
-              <img src="logo.png" crossorigin="anonymous" style="width:52px; height:52px; border-radius:50%; object-fit:cover; background:#fff; padding:2px; border:2px solid #93c5fd;" />
+<img id="jpgLogoImg" src="./logo.png.png?v=2" style="width:52px; height:52px; border-radius:50%; object-fit:cover; background:#fff; padding:2px; border:2px solid #93c5fd;" />
+
               <div>
                 <div style="font-size:21px; font-weight:900; letter-spacing:0.4px;">GAJANAN SALES — ${branch.toUpperCase()}</div>
                 <div style="font-size:13px; color:#dbeafe; margin-top:4px;">Daily Closing Report • Date: ${formatDisplayDate(date)}</div>
@@ -1804,19 +1805,33 @@
         </div>
       `;
 
-      showModalLoader("Downloading JPG...");
-      try {
-        const canvas = await html2canvas(box, { scale: 2, backgroundColor: "#ffffff" });
-        const imgData = canvas.toDataURL("image/jpeg", 0.92);
-        const a = document.createElement("a");
-        a.href = imgData;
-        a.download = `GajananSales_${branch.replace(/\s+/g, "_")}_${date}.jpg`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-      } finally {
-        hideModalLoader();
-      }
+         showModalLoader("Downloading JPG...");
+   try {
+     const logoImg = box.querySelector("#jpgLogoImg");
+     if (logoImg && !logoImg.complete) {
+       await new Promise(resolve => {
+         logoImg.onload = resolve;
+         logoImg.onerror = resolve;
+         setTimeout(resolve, 1500);
+       });
+     }
+     const canvas = await html2canvas(box, {
+       scale: 2,
+       backgroundColor: "#ffffff",
+       useCORS: true,
+       allowTaint: true
+     });
+     const imgData = canvas.toDataURL("image/jpeg", 0.92);
+     const a = document.createElement("a");
+     a.href = imgData;
+     a.download = `GajananSales_${branch.replace(/\s+/g, "_")}_${date}.jpg`;
+     document.body.appendChild(a);
+     a.click();
+     document.body.removeChild(a);
+   } finally {
+     hideModalLoader();
+   }
+
     }
   </script>
 </body>
