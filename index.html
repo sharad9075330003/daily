@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>GS Daily </title>
+  <title>GS Daily</title>
   <link rel="icon" type="image/png" href="logo.png.png" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <style>
@@ -36,7 +36,7 @@
     }
     @keyframes pulseDot { 0%, 100% { transform: scale(0.8); opacity: 0.5; } 50% { transform: scale(1.2); opacity: 1; } }
 
-    /* Sticky Floating Diff Pill (always visible on scroll) */
+    /* Sticky Floating Diff Pill */
     #floatingDiffPill {
       position: fixed; top: 68px; right: 14px; z-index: 96;
       padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 900;
@@ -168,7 +168,7 @@
     .kpi-card.diff-ok { border-top: 3px solid #059669; background: #ecfdf5; border-color: #a7f3d0; }
     .kpi-card.diff-bad { border-top: 3px solid #dc2626; background: #fef2f2; border-color: #fecaca; }
 
-    /* 3-Column Entry Workspace: Equal Height Cards */
+    /* 3-Column Entry Workspace */
     .entry-workspace-3 {
       display: grid;
       grid-template-columns: 1.08fr 1.08fr 0.92fr;
@@ -214,7 +214,7 @@
     }
     .daily-quote-text { font-size: 13px; font-weight: 700; color: #0f172a; line-height: 1.4; }
 
-    /* Admin 2-column summary below */
+    /* Admin grids */
     .admin-summary-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; align-items: start; margin-top: 14px; }
     @media (max-width: 960px) { .admin-summary-grid { grid-template-columns: 1fr; } }
 
@@ -295,6 +295,126 @@
     nav.bottom-nav button.active { color: var(--accent); border-top: 3px solid var(--accent); background: #eff6ff; }
     .section { display: none; }
     .section.active { display: block; }
+
+    /* ROI CALC & FURNITURE EMI Tab Styles */
+    .roi-wrap {
+      max-width: 1140px;
+      margin: 10px auto;
+      background: #fff;
+      border-radius: 14px;
+      padding: 20px 16px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+      text-align: center;
+    }
+    .roi-brand {
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      color: #0f172a;
+      margin: 0;
+    }
+    .roi-subtitle {
+      font-size: 13px;
+      font-weight: 800;
+      color: #475569;
+      margin: 4px 0 18px;
+      letter-spacing: 0.6px;
+    }
+    .roi-sections-row {
+      display: flex;
+      gap: 28px;
+      justify-content: center;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+    .roi-block {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .roi-block-title {
+      font-size: 14px;
+      font-weight: 900;
+      color: #0f172a;
+      margin-bottom: 8px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+    .roi-grid {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+    table.roi-table {
+      width: 310px;
+      max-width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    table.roi-table td {
+      border: 1px solid #000000;
+      padding: 0;
+      height: 36px;
+      text-align: center;
+      font-weight: 700;
+    }
+    td.roi-label {
+      background: #ff9900;
+      color: #000000;
+      width: 52%;
+      padding: 0 10px !important;
+      font-size: 13.5px;
+    }
+    td.roi-input-cell {
+      background: #00ff00;
+      width: 48%;
+    }
+    td.roi-input-cell input {
+      width: 100%;
+      height: 34px;
+      margin: 0 !important;
+      padding: 0 8px;
+      border: none !important;
+      border-radius: 0 !important;
+      background: #00ff00 !important;
+      color: #000000 !important;
+      font-size: 14px;
+      font-weight: 700;
+      text-align: center;
+      box-shadow: none !important;
+    }
+    td.roi-input-cell input:focus {
+      outline: 2px solid #1e3a8a;
+      outline-offset: -2px;
+    }
+    td.roi-output {
+      background: #4a86e8;
+      color: #000000;
+      width: 48%;
+      font-size: 14px;
+      font-weight: 800;
+    }
+    .roi-reset-btn {
+      margin-top: 22px;
+      padding: 10px 32px;
+      background: #dc2626;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .roi-reset-btn:hover { background: #b91c1c; }
+    .roi-footer {
+      margin-top: 16px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #475569;
+    }
   </style>
 </head>
 <body>
@@ -311,7 +431,7 @@
     <span id="bgSyncText">Syncing...</span>
   </div>
 
-  <!-- Sticky Floating Diff Pill (always visible while scrolling) -->
+  <!-- Sticky Floating Diff Pill -->
   <div id="floatingDiffPill" class="is-hidden">
     <span>Diff:</span>
     <span id="floatDiffVal">₹ 0</span>
@@ -400,7 +520,7 @@
       </div>
     </header>
 
-    <div class="top-controls">
+    <div class="top-controls" id="dailyTopControls">
       <input type="hidden" id="branchSelect" value="Main Branch" />
       <div class="date-nav-group">
         <button type="button" class="btn-quick" onclick="stepDate(-1)">‹</button>
@@ -415,10 +535,10 @@
     <div id="notificationArea" style="padding: 0 16px;"></div>
 
     <div class="container" id="mainWorkspace">
+      <!-- 1. Daily Tab -->
       <div id="tab-daily" class="section active">
         <datalist id="fixedParticularsList"></datalist>
 
-        <!-- Admin/Manager Branch Switcher Cards -->
         <div class="branch-switch-row" id="branchSwitchCards">
           <button type="button" class="branch-pill-card active" data-branch="Main Branch" onclick="selectBranchCard('Main Branch')">
             <div>
@@ -479,7 +599,6 @@
               </div>
             </div>
 
-            <!-- 3-Column Equal Height Entry Workspace: जमा | खर्च | Notes Count -->
             <div class="entry-workspace-3">
               <!-- 1. जमा -->
               <div class="card" style="margin-bottom:0;">
@@ -551,7 +670,6 @@
                   <button type="button" id="openTrfModalBtn" class="btn btn-green is-hidden" onclick="openTrfModal()">TRF TO MAIN BRANCH</button>
                 </div>
 
-                <!-- Last Closing Saved History -->
                 <div id="closingHistoryBox" class="closing-log-box is-hidden">
                   <div class="closing-log-title">
                     <span>Last Closing Saved</span>
@@ -562,13 +680,11 @@
               </div>
             </div>
 
-            <!-- Daily Inspirational Quote for Salesmen -->
             <div class="daily-quote-card">
               <span class="daily-quote-label">आजचा विचार</span>
               <span class="daily-quote-text" id="dailySalesQuote"></span>
             </div>
 
-            <!-- Admin-only Branch Summary & Incoming Transfers -->
             <div id="mainBranchTablesSide" class="admin-summary-grid is-hidden">
               <div class="card" style="margin-bottom:0;">
                 <div class="card-title">
@@ -591,7 +707,6 @@
                   </table>
                 </div>
 
-                <!-- Combined Notes Table -->
                 <div style="margin-top:14px; padding-top:10px; border-top:1.5px solid #e2e8f0;">
                   <div style="font-size:12.5px; font-weight:800; color:#065f46; margin-bottom:8px;">
                     All Branches Combined Notes (Main + Verified TRF: Post Road & Tembhurni)
@@ -620,7 +735,6 @@
                 </div>
               </div>
 
-              <!-- Right column: 2x2 KPI Cards -->
               <div>
                 <div id="mainBranchKpiStrip" class="kpi-grid-2x2 is-hidden">
                   <div class="kpi-card slate">
@@ -672,7 +786,107 @@
         </div>
       </div>
 
-      <!-- Profile Tab -->
+      <!-- 2. ROI CALC + FURNITURE EMI Tab -->
+      <div id="tab-roi" class="section">
+        <div class="roi-wrap">
+          <h2 class="roi-brand">GAJANAN SALES</h2>
+          <div class="roi-subtitle">ROI CALC &amp; FURNITURE EMI</div>
+
+          <div class="roi-sections-row">
+            <!-- FURNITURE EMI SECTION -->
+            <div class="roi-block">
+              <div class="roi-block-title">FURNITURE EMI</div>
+              <table class="roi-table">
+                <tr>
+                  <td class="roi-label">PRICE</td>
+                  <td class="roi-input-cell"><input type="number" inputmode="decimal" id="furn_price" class="roi-input" oninput="calcFurn()" /></td>
+                </tr>
+                <tr>
+                  <td class="roi-label">DP</td>
+                  <td class="roi-output" id="furn_dp"></td>
+                </tr>
+                <tr>
+                  <td class="roi-label">EMI X 8</td>
+                  <td class="roi-output" id="furn_emi8"></td>
+                </tr>
+                <tr>
+                  <td class="roi-label">EMI X 10</td>
+                  <td class="roi-output" id="furn_emi10"></td>
+                </tr>
+              </table>
+            </div>
+
+            <!-- ROI CALC SECTION -->
+            <div class="roi-block">
+              <div class="roi-block-title">ROI CALC</div>
+              <div class="roi-grid">
+                <table class="roi-table">
+                  <tr>
+                    <td class="roi-label">Invoice Amount</td>
+                    <td class="roi-input-cell"><input type="number" inputmode="decimal" id="roi_invAmt" class="roi-input" oninput="calcRoi()" /></td>
+                  </tr>
+                  <tr>
+                    <td class="roi-label">Gross Tenure</td>
+                    <td class="roi-input-cell"><input type="number" inputmode="numeric" id="roi_grossTenure" class="roi-input" oninput="calcRoi()" /></td>
+                  </tr>
+                  <tr>
+                    <td class="roi-label">Adv Tenure</td>
+                    <td class="roi-input-cell"><input type="number" inputmode="numeric" id="roi_advTenure" class="roi-input" oninput="calcRoi()" /></td>
+                  </tr>
+                  <tr>
+                    <td class="roi-label">DBD %</td>
+                    <td class="roi-input-cell"><input type="number" step="0.01" inputmode="decimal" id="roi_dbdPct" class="roi-input" oninput="calcRoi()" /></td>
+                  </tr>
+                  <tr>
+                    <td class="roi-label">Interest Rate</td>
+                    <td class="roi-input-cell"><input type="number" step="0.01" inputmode="decimal" id="roi_intRate" class="roi-input" oninput="calcRoi()" /></td>
+                  </tr>
+                  <tr>
+                    <td class="roi-label">PF</td>
+                    <td class="roi-input-cell"><input type="number" inputmode="decimal" id="roi_pf" class="roi-input" oninput="calcRoi()" /></td>
+                  </tr>
+                  <tr>
+                    <td class="roi-label">CIBIL Charges</td>
+                    <td class="roi-input-cell"><input type="number" inputmode="decimal" id="roi_cibil" class="roi-input" oninput="calcRoi()" /></td>
+                  </tr>
+                  <tr>
+                    <td class="roi-label">EMI Card Charges</td>
+                    <td class="roi-input-cell"><input type="number" inputmode="decimal" id="roi_emiCard" class="roi-input" oninput="calcRoi()" /></td>
+                  </tr>
+                  <tr>
+                    <td class="roi-label">Disb Amt</td>
+                    <td class="roi-output" id="roi_disbAmt"></td>
+                  </tr>
+                </table>
+
+                <table class="roi-table">
+                  <tr>
+                    <td class="roi-label">PRICE</td>
+                    <td class="roi-input-cell"><input type="number" inputmode="decimal" id="roi_price" class="roi-input" oninput="calcRoi()" /></td>
+                  </tr>
+                  <tr>
+                    <td class="roi-label">DP</td>
+                    <td class="roi-output" id="roi_dp"></td>
+                  </tr>
+                  <tr>
+                    <td class="roi-label">EMI</td>
+                    <td class="roi-output" id="roi_emi"></td>
+                  </tr>
+                  <tr>
+                    <td class="roi-label">NET TENURE</td>
+                    <td class="roi-output" id="roi_netTenure"></td>
+                  </tr>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" class="roi-reset-btn" onclick="resetAllCalc()">Reset</button>
+          <div class="roi-footer">Copyright © GAJANAN SALES | 9860075225</div>
+        </div>
+      </div>
+
+      <!-- 3. Profile Tab -->
       <div id="tab-profile" class="section">
         <div class="card">
           <div class="card-title">My Profile</div>
@@ -694,7 +908,7 @@
         </div>
       </div>
 
-      <!-- Admin Tab -->
+      <!-- 4. Admin Tab -->
       <div id="tab-admin-users" class="section">
         <div class="admin-grid-2">
           <div class="card">
@@ -736,8 +950,9 @@
 
     <nav class="bottom-nav">
       <button type="button" class="active" onclick="switchTab('tab-daily', this)">1. Daily</button>
-      <button type="button" onclick="switchTab('tab-profile', this); loadProfileTab();">2. Profile</button>
-      <button type="button" id="navAdminUsersBtn" class="is-hidden" onclick="switchTab('tab-admin-users', this); loadAdminUsersSection();">3. Admin</button>
+      <button type="button" onclick="switchTab('tab-roi', this); focusFirstRoi();">2. ROI Calc</button>
+      <button type="button" onclick="switchTab('tab-profile', this); loadProfileTab();">3. Profile</button>
+      <button type="button" id="navAdminUsersBtn" class="is-hidden" onclick="switchTab('tab-admin-users', this); loadAdminUsersSection();">4. Admin</button>
     </nav>
   </div>
 
@@ -751,7 +966,6 @@
     const MARATHI_DAYS = ["रविवार", "सोमवार", "मंगळवार", "बुधवार", "गुरुवार", "शुक्रवार", "शनिवार"];
     const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-    // Fixed 6 auto-suggest items (lightweight, zero dynamic bloat)
     const FIXED_PARTICULARS = [
       "PETROL",
       "TEA / NASTA",
@@ -762,8 +976,7 @@
     ];
     document.getElementById("fixedParticularsList").innerHTML = FIXED_PARTICULARS.map(k => `<option value="${k}">`).join("");
 
-    // Daily Inspirational Sales Quotes in Marathi
-        const DAILY_QUOTES = [
+    const DAILY_QUOTES = [
       "ग्राहकाच्या चेहऱ्यावरचं हसू हीच आपल्या कामाची खरी पावती आहे.",
       "आज केलेला छोटा प्रयत्न उद्याच्या मोठ्या विक्रीची पायाभरणी करतो.",
       "प्रत्येक ग्राहक आपल्या दुकानात विश्वास घेऊन येतो; तो जपणे आपलं काम आहे.",
@@ -810,7 +1023,6 @@
       "कठीण टार्गेटसुद्धा सोपे वाटतात, जेव्हा आपली इच्छाशक्ती मजबूत असते.",
       "प्रत्येक दिवशी स्वतःची कालपेक्षा एक टक्के तरी सुधारणा करा."
     ];
-
 
     function setDailyQuote(dateStr) {
       const el = document.getElementById("dailySalesQuote");
@@ -872,7 +1084,6 @@
       return parts.join(", ");
     }
 
-    // ---- Last Closing Saved History Helpers ----
     function getClosingLogKey(date, branch) {
       return `gs_closing_log_${date}_${branch.replace(/\s+/g, "_")}`;
     }
@@ -902,10 +1113,7 @@
       const listEl = document.getElementById("closingHistoryList");
       const countEl = document.getElementById("closingLogCount");
       const logs = getClosingLogs(date, branch);
-      if (!logs.length) {
-        box.classList.add("is-hidden");
-        return;
-      }
+      if (!logs.length) { box.classList.add("is-hidden"); return; }
       box.classList.remove("is-hidden");
       countEl.innerText = `${logs.length} saved`;
       listEl.innerHTML = logs.map((item, idx) => `
@@ -933,7 +1141,6 @@
     }
     function stopBgSync() { document.getElementById("bgSyncPill").classList.add("is-hidden"); }
 
-    // Enter / Shift+Enter navigation for Notes Count
     function handleDenomKeydown(event, idx) {
       if (event.key === "Enter") {
         event.preventDefault();
@@ -1085,8 +1292,10 @@
     function switchTab(id, btn) {
       document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
       document.querySelectorAll("nav.bottom-nav button").forEach(b => b.classList.remove("active"));
-      document.getElementById(id).classList.add("active"); if (btn) btn.classList.add("active");
+      document.getElementById(id).classList.add("active");
+      if (btn) btn.classList.add("active");
       document.getElementById("floatingDiffPill").classList.toggle("is-hidden", id !== "tab-daily");
+      document.getElementById("dailyTopControls").classList.toggle("is-hidden", id !== "tab-daily");
     }
 
     function applyBranchDayData(res, branch, date) {
@@ -1330,7 +1539,6 @@
       dayEntries.push({ id: tempId, type, details, amount, timeStr: nowTime, enteredBy: currentUser.username });
       syncCacheWithCurrentEntries(branch, date);
       detEl.value = ""; amtEl.value = "";
-      // Cursor focus: जमा -> तपशील, खर्च -> रक्कम
       if (type === "जमा") detEl.focus(); else amtEl.focus();
 
       const isEditable = isPowerUser() || isCurrentDateToday || canEditPastApproved;
@@ -1711,10 +1919,9 @@
       const box = document.getElementById("closingJpgCapture");
       box.innerHTML = `
         <div style="border:2px solid #0f172a; border-radius:16px; overflow:hidden; background:#ffffff;">
-                    <div style="background:linear-gradient(90deg, #0f172a 0%, #1e3a8a 100%); color:#ffffff; padding:18px 22px; display:flex; justify-content:space-between; align-items:center;">
+          <div style="background:linear-gradient(90deg, #0f172a 0%, #1e3a8a 100%); color:#ffffff; padding:18px 22px; display:flex; justify-content:space-between; align-items:center;">
             <div style="display:flex; align-items:center; gap:14px;">
-<img id="jpgLogoImg" src="./logo.png.png?v=2" style="width:52px; height:52px; border-radius:50%; object-fit:cover; background:#fff; padding:2px; border:2px solid #93c5fd;" />
-
+              <img id="jpgLogoImg" src="./logo.png.png?v=2" style="width:52px; height:52px; border-radius:50%; object-fit:cover; background:#fff; padding:2px; border:2px solid #93c5fd;" />
               <div>
                 <div style="font-size:21px; font-weight:900; letter-spacing:0.4px;">GAJANAN SALES — ${branch.toUpperCase()}</div>
                 <div style="font-size:13px; color:#dbeafe; margin-top:4px;">Daily Closing Report • Date: ${formatDisplayDate(date)}</div>
@@ -1722,7 +1929,6 @@
             </div>
             <div style="font-size:13px; color:#e2e8f0; font-weight:600;">Saved By: <span style="color:#ffffff; font-weight:800;">${savedBy}</span></div>
           </div>
-
 
           <div style="padding:18px 20px;">
             <div style="display:grid; grid-template-columns:repeat(6, 1fr); gap:10px; margin-bottom:16px;">
@@ -1805,34 +2011,143 @@
         </div>
       `;
 
-         showModalLoader("Downloading JPG...");
-   try {
-     const logoImg = box.querySelector("#jpgLogoImg");
-     if (logoImg && !logoImg.complete) {
-       await new Promise(resolve => {
-         logoImg.onload = resolve;
-         logoImg.onerror = resolve;
-         setTimeout(resolve, 1500);
-       });
-     }
-     const canvas = await html2canvas(box, {
-       scale: 2,
-       backgroundColor: "#ffffff",
-       useCORS: true,
-       allowTaint: true
-     });
-     const imgData = canvas.toDataURL("image/jpeg", 0.92);
-     const a = document.createElement("a");
-     a.href = imgData;
-     a.download = `GajananSales_${branch.replace(/\s+/g, "_")}_${date}.jpg`;
-     document.body.appendChild(a);
-     a.click();
-     document.body.removeChild(a);
-   } finally {
-     hideModalLoader();
-   }
-
+      showModalLoader("Downloading JPG...");
+      try {
+        const logoImg = box.querySelector("#jpgLogoImg");
+        if (logoImg && !logoImg.complete) {
+          await new Promise(resolve => {
+            logoImg.onload = resolve;
+            logoImg.onerror = resolve;
+            setTimeout(resolve, 1500);
+          });
+        }
+        const canvas = await html2canvas(box, {
+          scale: 2,
+          backgroundColor: "#ffffff",
+          useCORS: true,
+          allowTaint: true
+        });
+        const imgData = canvas.toDataURL("image/jpeg", 0.92);
+        const a = document.createElement("a");
+        a.href = imgData;
+        a.download = `GajananSales_${branch.replace(/\s+/g, "_")}_${date}.jpg`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      } finally {
+        hideModalLoader();
+      }
     }
+
+    /* ================= FURNITURE EMI & ROI CALC SCRIPT ================= */
+    const allCalcInputs = [
+      "furn_price",
+      "roi_invAmt",
+      "roi_grossTenure",
+      "roi_advTenure",
+      "roi_dbdPct",
+      "roi_intRate",
+      "roi_pf",
+      "roi_cibil",
+      "roi_emiCard",
+      "roi_price"
+    ];
+
+    function focusFirstRoi() {
+      const el = document.getElementById("furn_price");
+      if (el) { el.focus(); el.select(); }
+    }
+
+    function getRoiVal(id) {
+      const raw = document.getElementById(id).value;
+      const num = parseFloat(raw);
+      return isNaN(num) ? 0 : num;
+    }
+
+    function calcFurn() {
+      const raw = document.getElementById("furn_price").value.trim();
+      if (raw === "") {
+        document.getElementById("furn_dp").innerText = "";
+        document.getElementById("furn_emi8").innerText = "";
+        document.getElementById("furn_emi10").innerText = "";
+        return;
+      }
+      const price = parseFloat(raw);
+      if (isNaN(price) || price <= 0) {
+        document.getElementById("furn_dp").innerText = "";
+        document.getElementById("furn_emi8").innerText = "";
+        document.getElementById("furn_emi10").innerText = "";
+        return;
+      }
+      const dp = Math.ceil(((price / 10) * 2) / 1000) * 1000;
+      const emi8 = Math.ceil((price / 10) / 100) * 100;
+      const emi10 = Math.ceil(((price - dp) / 10) / 100) * 100;
+
+      document.getElementById("furn_dp").innerText = dp;
+      document.getElementById("furn_emi8").innerText = emi8;
+      document.getElementById("furn_emi10").innerText = emi10;
+    }
+
+    function calcRoi() {
+      const roiIds = allCalcInputs.slice(1);
+      const hasAny = roiIds.some(id => document.getElementById(id).value.trim() !== "");
+      if (!hasAny) {
+        document.getElementById("roi_disbAmt").innerText = "";
+        document.getElementById("roi_dp").innerText = "";
+        document.getElementById("roi_emi").innerText = "";
+        document.getElementById("roi_netTenure").innerText = "";
+        return;
+      }
+
+      const B1 = getRoiVal("roi_invAmt");
+      const B2 = getRoiVal("roi_grossTenure");
+      const B3 = getRoiVal("roi_advTenure");
+      const B4 = getRoiVal("roi_dbdPct");
+      const B5 = getRoiVal("roi_intRate");
+      const B6 = getRoiVal("roi_pf");
+      const B7 = getRoiVal("roi_cibil");
+      const B8 = getRoiVal("roi_emiCard");
+      const E2 = getRoiVal("roi_price");
+
+      const emi = B2 > 0 ? (B1 / B2) + ((B1 * (B5 / 100)) / 12) : 0;
+      const dbdBase = B1 * (B4 / 100);
+      const dbdWithGst = dbdBase + (dbdBase * 0.18);
+      const disbAmt = B1 - B6 - B7 - B8 - dbdWithGst - (emi * B3);
+      const dp = E2 - disbAmt;
+      const netTenure = B2 - B3;
+
+      document.getElementById("roi_emi").innerText = B2 > 0 ? emi.toFixed(2) : "";
+      document.getElementById("roi_disbAmt").innerText = B1 > 0 ? Math.round(disbAmt) : "";
+      document.getElementById("roi_dp").innerText = (E2 > 0 || B1 > 0) ? dp.toFixed(2) : "";
+      document.getElementById("roi_netTenure").innerText = (B2 > 0 || B3 > 0) ? netTenure : "";
+    }
+
+    function resetAllCalc() {
+      allCalcInputs.forEach(id => { document.getElementById(id).value = ""; });
+      calcFurn();
+      calcRoi();
+      focusFirstRoi();
+    }
+
+    allCalcInputs.forEach((id, idx) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener("focus", () => {
+        setTimeout(() => el.select(), 0);
+      });
+      el.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === "Tab") {
+          e.preventDefault();
+          const nextIdx = e.shiftKey ? idx - 1 : idx + 1;
+          if (nextIdx >= 0 && nextIdx < allCalcInputs.length) {
+            const target = document.getElementById(allCalcInputs[nextIdx]);
+            if (target) { target.focus(); target.select(); }
+          } else if (nextIdx === allCalcInputs.length) {
+            document.querySelector(".roi-reset-btn").focus();
+          }
+        }
+      });
+    });
   </script>
 </body>
 </html>
