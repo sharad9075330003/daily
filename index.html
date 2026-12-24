@@ -1545,7 +1545,7 @@
       renderEntries(isEditable); recalcAllClosing(); updateActionButtons(isEditable);
 
       startBgSync("Saving...");
-      api({ action: "addEntry", id: tempId, branch, date, type, details, amount, timeStr: nowTime, enteredBy: currentUser.username, canEditPast: canEditPastApproved })
+      api({ action: "addEntry", id: tempId, branch, date, type, details, amount, timeStr: nowTime, enteredBy: currentUser.username, canEditPast: isPowerUser() || canEditPastApproved })
         .then(res => {
           if (res && res.status === "ok") scheduleQuietSync(branch, date);
           else {
@@ -1573,7 +1573,7 @@
 
     function onClosingInputChange() {
       closingSavedFlag = false; recalcAllClosing();
-      updateActionButtons(isCurrentDateToday || canEditPastApproved);
+      updateActionButtons(isPowerUser() || isCurrentDateToday || canEditPastApproved);
     }
 
     function updateActionButtons(isEditable) {
@@ -1663,7 +1663,7 @@
         });
         if (res.status === "ok") {
           closingSavedFlag = true;
-          updateActionButtons(true);
+          updateActionButtons(isPowerUser() || isCurrentDateToday || canEditPastApproved);
           recordClosingLog(date, branch, calc, currentTrfOutTotal, "Closing Saved");
           if (branch === "Main Branch") {
             await downloadClosingJpg();
@@ -1723,7 +1723,7 @@
           NOTES.forEach(n => { document.getElementById(`tot_${n}`).value = remDenom[n] || ""; });
           currentTrfOutTotal += total; trfSentFlag = true;
           const updatedCalc = recalcAllClosing();
-          updateActionButtons(true);
+          updateActionButtons(isPowerUser() || isCurrentDateToday || canEditPastApproved);
           recordClosingLog(date, fromBranch, updatedCalc, currentTrfOutTotal, "After TRF to Main");
           await downloadClosingJpg();
           alert(`₹ ${fmtNum(total)} Main Branch la pathavle ahe!`);
