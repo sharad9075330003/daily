@@ -960,7 +960,7 @@
   <div id="closingJpgCapture" style="position:fixed; left:-9999px; top:0; width:960px; background:#ffffff; color:#0f172a; font-family:'Segoe UI', system-ui, sans-serif;"></div>
 
   <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbyuneyr5epPU0aLQZWyDeirDgjqhL8urZTsy58J2l6mEPRftB0Li1uVO1vxeyra0j8MqA/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbwRBBRvPqq7wuRo6wRXR-v0VW3OGipDaMMQzYV6e9q4sQXPwlQvxX8K2uTmfQ-t1JB_dw/exec";
     const NOTES = [500, 200, 100, 50, 20, 10];
     const ALL_BRANCHES = ["Main Branch", "Post Road", "Tembhurni"];
     const MARATHI_DAYS = ["रविवार", "सोमवार", "मंगळवार", "बुधवार", "गुरुवार", "शुक्रवार", "शनिवार"];
@@ -1221,7 +1221,7 @@
       isLoggingIn = true; btn.disabled = true; btn.innerText = "Logging in...";
       showModalLoader("Logging in...");
       try {
-        const res = await api({ action: "login", username, pin });
+        const res = await api({ action: "login", username, pin, branch: selectedBranch });
         if (res.status === "ok") {
           currentUser = res.user;
           localStorage.setItem("gs_rojmel_v12", JSON.stringify(currentUser));
@@ -1547,8 +1547,10 @@
       startBgSync("Saving...");
       api({ action: "addEntry", id: tempId, branch, date, type, details, amount, timeStr: nowTime, enteredBy: currentUser.username, canEditPast: isPowerUser() || canEditPastApproved })
         .then(res => {
-          if (res && res.status === "ok") scheduleQuietSync(branch, date);
-          else {
+          if (res && res.status === "ok") {
+            dayCache = {}; // Clear cache so subsequent dates show updated opening balance
+            scheduleQuietSync(branch, date);
+          } else {
             dayEntries = dayEntries.filter(e => e.id !== tempId); syncCacheWithCurrentEntries(branch, date);
             renderEntries(isEditable); recalcAllClosing(); alert((res && res.message) || "Error saving entry");
           }
@@ -1565,9 +1567,11 @@
       const isEditable = isPowerUser() || isCurrentDateToday || canEditPastApproved;
       renderEntries(isEditable); recalcAllClosing(); updateActionButtons(isEditable);
       startBgSync("Deleting...");
-      api({ action: "deleteEntry", id }).then(res => {
-        if (res && res.status === "ok") scheduleQuietSync(branch, date);
-        else { dayEntries = backupEntries; syncCacheWithCurrentEntries(branch, date); renderEntries(isEditable); recalcAllClosing(); alert((res && res.message) || "Error deleting entry"); }
+      api({ action: "deleteEntry", id, isAdmin: isPowerUser(), deletedBy: currentUser.username }).then(res => {
+        if (res && res.status === "ok") {
+          dayCache = {}; // Clear cache so subsequent dates show updated opening balance
+          scheduleQuietSync(branch, date);
+        } else { dayEntries = backupEntries; syncCacheWithCurrentEntries(branch, date); renderEntries(isEditable); recalcAllClosing(); alert((res && res.message) || "Error deleting entry"); }
       }).catch(() => {}).finally(() => stopBgSync());
     }
 
@@ -1662,6 +1666,7 @@
           remainingCash: calc.totNotesCash, diff: 0, totalDenom, remDenom: totalDenom, updatedBy: currentUser.username
         });
         if (res.status === "ok") {
+          dayCache = {}; // Clear cache so next date immediately reflects new opening balance
           closingSavedFlag = true;
           updateActionButtons(isPowerUser() || isCurrentDateToday || canEditPastApproved);
           recordClosingLog(date, branch, calc, currentTrfOutTotal, "Closing Saved");
@@ -1720,6 +1725,7 @@
       try {
         const res = await api({ action: "sendToMainBranch", date, fromBranch, amount: total, denom, remDenom, sentBy: currentUser.username });
         if (res.status === "ok") {
+          dayCache = {};
           NOTES.forEach(n => { document.getElementById(`tot_${n}`).value = remDenom[n] || ""; });
           currentTrfOutTotal += total; trfSentFlag = true;
           const updatedCalc = recalcAllClosing();
