@@ -524,7 +524,9 @@
       <input type="hidden" id="branchSelect" value="Main Branch" />
       <div class="date-nav-group">
         <button type="button" class="btn-quick" onclick="stepDate(-1)">‹</button>
-        <input type="date" id="dateSelect" onchange="loadBranchDay()" style="width:auto;" />
+        <input type="date" id="dateSelect" style="width:auto;" />
+        <button type="button" id="goDateBtn" class="btn btn-green btn-sm" style="padding:6px 14px; font-weight:800;" onclick="goToSelectedDate()">GO</button>
+
         <button type="button" class="btn-quick" onclick="stepDate(1)">›</button>
         <button type="button" class="btn-quick" onclick="setQuickDate('today')">Today</button>
         <button type="button" class="btn-quick" onclick="setQuickDate('yesterday')">Yesterday</button>
@@ -1343,13 +1345,51 @@
       renderClosingHistory(date, branch);
     }
 
+        function getOffsetDateStr(baseDateStr, daysOffset) {
+      const d = new Date((baseDateStr || getIstTodayStr()) + "T12:00:00Z");
+      d.setUTCDate(d.getUTCDate() + daysOffset);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function goToSelectedDate() {
+      loadBranchDay(false);
+    }
+
+    async function preloadRecentDays(branch, baseDateStr) {
+      const b = branch || document.getElementById("branchSelect").value || "Main Branch";
+      const base = baseDateStr || todayStr || getIstTodayStr();
+      const datesToPreload = [
+        getOffsetDateStr(base, -1),
+        getOffsetDateStr(base, -2),
+        getOffsetDateStr(base, -3)
+      ];
+
+      for (const dt of datesToPreload) {
+        const key = getCacheKey(dt, b);
+        if (dayCache[key]) continue;
+        try {
+          const res = await api({ action: "getBranchDay", branch: b, date: dt, username: currentUser.username });
+          if (res && res.status === "ok") {
+            dayCache[key] = res;
+          }
+        } catch (e) {}
+      }
+    }
+
     async function loadBranchDay(forceRefresh = false) {
       const branch = document.getElementById("branchSelect").value;
       const date = document.getElementById("dateSelect").value || getIstTodayStr();
       const key = getCacheKey(date, branch);
       updateHeaderBranchTitle();
-      if (dayCache[key] && !forceRefresh) applyBranchDayData(dayCache[key], branch, date);
-      startBgSync(branch);
+
+      const hasCached = Boolean(dayCache[key]) && !forceRefresh;
+      if (hasCached) {
+        applyBranchDayData(dayCache[key], branch, date);
+        startBgSync(branch);
+      } else {
+        showModalLoader(`Loading ${formatDisplayDate(date)}...`);
+      }
+
       try {
         const res = await api({ action: "getBranchDay", branch, date, username: currentUser.username });
         if (res && res.status === "ok") {
@@ -1357,10 +1397,15 @@
           if (document.getElementById("branchSelect").value === branch && (document.getElementById("dateSelect").value || getIstTodayStr()) === date) {
             applyBranchDayData(res, branch, date);
           }
+          preloadRecentDays(branch, todayStr || getIstTodayStr());
         }
-      } finally { stopBgSync(); }
+      } finally {
+        if (hasCached) stopBgSync();
+        else hideModalLoader();
+      }
     }
 
+    
     function scheduleQuietSync(branch, date) {
       if (refreshDebounceTimer) clearTimeout(refreshDebounceTimer);
       refreshDebounceTimer = setTimeout(async () => {
