@@ -1476,15 +1476,23 @@
         </tr>`;
       }).join("");
 
-      const dMain = getBranchDenom(allBranchesSummary, "Main Branch");
+           const dMain = getBranchDenom(allBranchesSummary, "Main Branch");
       let grandCombinedCash = 0;
+      let mainTotalCash = 0, postTotalCash = 0, tembTotalCash = 0, grandTotalQty = 0;
+
       document.getElementById("mbCombinedNotesBody").innerHTML = NOTES.map(n => {
         const qM = Number(dMain[n]) || 0;
         const qP = Number(postVerifiedTrfDenom[n]) || 0;
         const qT = Number(tembVerifiedTrfDenom[n]) || 0;
         const totalQty = qM + qP + qT;
         const totalVal = totalQty * n;
+
+        mainTotalCash += qM * n;
+        postTotalCash += qP * n;
+        tembTotalCash += qT * n;
+        grandTotalQty += totalQty;
         grandCombinedCash += totalVal;
+
         return `<tr>
           <td><strong>₹ ${n}</strong></td>
           <td style="text-align:center;">${qM}</td>
@@ -1494,7 +1502,14 @@
           <td class="num">₹ ${fmtNum(totalVal)}</td>
         </tr>`;
       }).join("");
+
+      document.getElementById("mbCombMainTotal").innerText = `₹ ${fmtNum(mainTotalCash)}`;
+      document.getElementById("mbCombPostTotal").innerText = `₹ ${fmtNum(postTotalCash)}`;
+      document.getElementById("mbCombTembTotal").innerText = `₹ ${fmtNum(tembTotalCash)}`;
+      document.getElementById("mbCombQtyTotal").innerText = grandTotalQty;
+      document.getElementById("mbCombValTotal").innerText = `₹ ${fmtNum(grandCombinedCash)}`;
       document.getElementById("mbCombinedNotesGrandTotal").innerText = `₹ ${fmtNum(grandCombinedCash)}`;
+
 
       document.getElementById("mbTransfersReportBody").innerHTML = dateTrfs.length ? dateTrfs.map(t => {
         const st = String(t.status || "").toLowerCase();
